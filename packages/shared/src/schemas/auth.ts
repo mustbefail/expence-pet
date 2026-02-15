@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 export const registerSchema = z.object({
-  email: z.string().email('Некорректный email'),
-  password: z.string().min(8, 'Минимум 8 символов'),
-  name: z.string().min(1, 'Имя обязательно').max(50),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Min 8 characters'),
+  name: z.string().min(1, 'Name is required').max(50),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email('Некорректный email'),
-  password: z.string().min(1, 'Введите пароль'),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

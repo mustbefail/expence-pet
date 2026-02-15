@@ -1,35 +1,37 @@
-import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { ZodError } from 'zod';
+import {
+  type FastifyPluginAsyncZod,
+  hasZodFastifySchemaValidationErrors,
+} from 'fastify-type-provider-zod';
 import { AppError } from '../shared/errors';
 
-const errorHandlerPlugin: FastifyPluginAsync = async (app) => {
-  app.setErrorHandler((error, request, reply) => {
+const errorHandlerPlugin: FastifyPluginAsyncZod = async (app) => {
+  app.setErrorHandler((err, request, reply) => {
     // Zod validation errors
-    if (error instanceof ZodError) {
-      return reply.status(400).send({
+    if (hasZodFastifySchemaValidationErrors(err)) {
+      return reply.code(400).send({
         error: 'VALIDATION_ERROR',
         message: 'Validation error',
-        details: error.errors.map((e) => ({
-          field: e.path.join('.'),
-          message: e.message,
+        details: err.validation.map((issue) => ({
+          field: issue.instancePath.replace(/^\//, '').replaceAll('/', '.'),
+          message: issue.message ?? 'Invalid value',
         })),
       });
     }
 
     // Our business errors
-    if (error instanceof AppError) {
-      return reply.status(error.statusCode).send({
-        error: error.code,
-        message: error.message,
+    if (err instanceof AppError) {
+      return reply.status(err.statusCode).send({
+        error: err.code,
+        message: err.message,
       });
     }
 
     // Everything else → 500
-    request.log.error(error);
+    request.log.error(err);
     return reply.status(500).send({
       error: 'INTERNAL_ERROR',
-      message: 'Внутренняя ошибка сервера',
+      message: 'Internal server error',
     });
   });
 };

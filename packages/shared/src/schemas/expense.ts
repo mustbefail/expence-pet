@@ -13,10 +13,10 @@ export const CATEGORIES = [
 export const categorySchema = z.enum(CATEGORIES);
 
 export const createExpenseSchema = z.object({
-  amount: z.number().positive('Сумма должна быть больше 0'),
+  amount: z.number().positive('Amount must be positive'),
   category: categorySchema,
   description: z.string().max(200).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Формат: YYYY-MM-DD'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format: YYYY-MM-DD'),
 });
 
 export const updateExpenseSchema = createExpenseSchema.partial();
