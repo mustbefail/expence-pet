@@ -24,10 +24,11 @@ expense-pet/
 │   ├── web/              # React PWA (Vite)
 │   └── api/              # Fastify backend
 ├── packages/
-│   └── shared/           # Zod schemas, типы, утилиты
+│   └── shared/           # Zod v4 schemas, типы, утилиты
 ├── .github/
 │   └── workflows/        # GitHub Actions
 ├── docker-compose.yml    # Локальная разработка (PostgreSQL, Redis позже)
+├── biome.json            # Линтинг + форматирование (один инструмент)
 ├── .env.example
 ├── turbo.json            # Turborepo конфиг
 ├── package.json          # Корневой (workspaces)
@@ -45,12 +46,14 @@ expense-pet/
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "test": { "dependsOn": ["^build"] },
-    "lint": {},
     "typecheck": { "dependsOn": ["^build"] },
-    "dev": { "persistent": true, "cache": false }
+    "dev": { "persistent": true, "cache": false },
+    "clean": { "cache": false }
   }
 }
 ```
+
+> **Примечание:** задача `lint` не объявлена в turbo — линтинг через Biome запускается из корня на весь проект (`biome check .`), а не через Turbo по пакетам.
 
 ```jsonc
 // корневой package.json
@@ -60,8 +63,16 @@ expense-pet/
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
-    "lint": "turbo lint",
-    "typecheck": "turbo typecheck"
+    "lint": "biome check .",
+    "lint:fix": "biome check --fix .",
+    "lint:ci": "biome ci .",
+    "format": "biome format --write .",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean && rm -rf node_modules",
+    "prepare": "husky"
+  },
+  "engines": {
+    "node": ">=24.0.0"
   }
 }
 ```
@@ -124,7 +135,7 @@ Docker нужен для **локальной разработки** (PostgreSQL
 
 #### 1. GitHub-репозиторий
 - Приватный репо (бесплатно)
-- Branch protection на `main`: requsire PR + CI pasing
+- Branch protection на `main`: require PR + CI passing
 - Ветвление: `main` → `dev` → `feature/stage-0-crud` → PR в `dev` → PR в `main`
 - Conventional Commits: `feat:`, `fix:`, `chore:`, `test:`, `docs:`
 
@@ -157,8 +168,8 @@ npm run dev                   # запустить фронт + бэк чере�
 ```bash
 # .env.example (коммитится в Git)
 DATABASE_URL=postgresql://expense_pet:local_password@localhost:5432/expense_pet
-JWT_SECRET=change-me-in-production
-JWT_REFRESH_SECRET=change-me-too
+JWT_SECRET=change-me-in-production-must-be-32-chars
+JWT_REFRESH_SECRET=change-me-too-in-production-32-chars
 VITE_API_URL=http://localhost:3000
 
 # .env (НЕ коммитится, в .gitignore)
@@ -166,17 +177,25 @@ VITE_API_URL=http://localhost:3000
 ```
 
 #### 4. Линтинг и форматирование (pre-commit)
+
+Используем **Biome** — единый инструмент вместо ESLint + Prettier. Быстрее, проще конфигурация, один пакет вместо восьми.
+
 ```bash
-npm install -D eslint prettier husky lint-staged
+npm install -D @biomejs/biome husky lint-staged
+npx @biomejs/biome init
 npx husky init
 ```
 
 ```jsonc
-// package.json (корневой)
+// package.json (корневой) — секция lint-staged
 {
   "lint-staged": {
-    "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
-    "*.{json,md,yml}": ["prettier --write"]
+    "*.{ts,tsx,js,jsx,json,jsonc,css}": [
+      "biome check --fix --no-errors-on-unmatched"
+    ],
+    "*.md": [
+      "biome format --write --no-errors-on-unmatched"
+    ]
   }
 }
 ```
@@ -186,7 +205,9 @@ npx husky init
 npx lint-staged
 ```
 
-Теперь каждый коммит автоматически линтится и форматируется.
+Теперь каждый коммит автоматически линтится и форматируется через Biome.
+
+> **Важно:** lint-staged запускает только Biome (форматирование + линт), но **не typecheck** (`tsc --noEmit`). Ошибки типов ловятся в CI, не на коммите — чтобы коммиты были быстрыми.
 
 #### 5. Первый GitHub Actions workflow
 
@@ -200,8 +221,13 @@ on:
   pull_request:
     branches: [main, dev]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
+    name: Lint, Typecheck, Test, Build
     runs-on: ubuntu-latest
 
     services:
@@ -224,22 +250,32 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 25
           cache: 'npm'
 
       - run: npm ci
 
+      - name: Generate Prisma Client
+        run: cd apps/api && npx prisma generate
+
+      - name: Run migrations
+        run: cd apps/api && npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+      - name: Lint (Biome)
+        run: npm run lint:ci
+
       - name: Typecheck
         run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
 
       - name: Unit & Integration tests
         run: npm run test
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
-          JWT_SECRET: test-secret
+          JWT_SECRET: test-secret-that-is-at-least-32-chars-long
+          JWT_REFRESH_SECRET: test-refresh-secret-at-least-32-chars
+          NODE_ENV: test
 
       - name: Build
         run: npm run build
@@ -248,10 +284,11 @@ jobs:
 **Что этот workflow делает:**
 1. Поднимает PostgreSQL в Docker (service container)
 2. Устанавливает зависимости с кешированием
-3. Проверяет типы (typecheck)
-4. Проверяет линтинг
-5. Запускает тесты
-6. Собирает билд
+3. Генерирует Prisma Client и запускает миграции
+4. Проверяет линтинг через `biome ci` (строгий режим, без автофиксов)
+5. Проверяет типы (typecheck)
+6. Запускает тесты
+7. Собирает билд
 
 Всё это на каждый push и PR. Если что-то падает — PR нельзя мержить.
 
@@ -370,7 +407,7 @@ describe('ExpenseForm', () => {
 #### Этап 0 — Definition of Done (DevOps)
 - [ ] Монорепо с Turborepo работает (`npm run dev` запускает всё)
 - [ ] Docker Compose поднимает PostgreSQL локально
-- [ ] Husky + lint-staged на pre-commit
+- [ ] Husky + lint-staged (Biome) на pre-commit
 - [ ] GitHub Actions CI проходит на каждый PR
 - [ ] Есть хотя бы 5 unit-тестов и 3 integration-теста
 - [ ] Branch protection на main
@@ -398,7 +435,7 @@ describe('ExpenseForm', () => {
 # Railway:
 #   Root Directory: /
 #   Build Command: npm run build --filter=api
-#   Start Command: node apps/api/dist/index.js
+#   Start Command: node apps/api/dist/server.js
 #   Переменные: DATABASE_URL, JWT_SECRET (в Railway dashboard)
 ```
 
@@ -433,7 +470,7 @@ jobs:
       # Этот job — для будущих шагов (миграции, smoke test)
 
       - name: Run DB migrations
-        run: npx prisma migrate deploy
+        run: cd apps/api && npx prisma migrate deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 ```
@@ -670,7 +707,7 @@ test.describe('Expense flow', () => {
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 25
           cache: 'npm'
 
       - run: npm ci
@@ -705,7 +742,7 @@ test.describe('Expense flow', () => {
 #### 1. Seed-скрипт для магазина и тестовых данных
 ```typescript
 // apps/api/prisma/seed.ts
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma';
 
 const prisma = new PrismaClient();
 
@@ -829,7 +866,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 25
       - run: npm ci
       - run: npm run build --filter=web
 
@@ -871,7 +908,7 @@ jobs:
 
 ```dockerfile
 # apps/api/Dockerfile
-FROM node:20-alpine AS builder
+FROM node:25-alpine AS builder
 WORKDIR /app
 COPY package*.json turbo.json ./
 COPY apps/api/package.json apps/api/
@@ -880,13 +917,13 @@ RUN npm ci
 COPY .. .
 RUN npm run build --filter=api
 
-FROM node:20-alpine AS runner
+FROM node:25-alpine AS runner
 WORKDIR /app
 COPY --from=builder /app/apps/api/dist ./dist
 COPY --from=builder /app/apps/api/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/server.js"]
 ```
 
 ```yaml
@@ -936,7 +973,7 @@ updates:
     groups:
       production:
         patterns: ["*"]
-        exclude-patterns: ["@types/*", "eslint*", "prettier*"]
+        exclude-patterns: ["@types/*", "@biomejs/*"]
 ```
 
 ---
@@ -945,7 +982,7 @@ updates:
 
 | Этап | DevOps навык | Тестирование |
 |------|-------------|-------------|
-| 0 | Git flow, Docker Compose, GitHub Actions CI, Husky | Unit + Integration (Vitest + Supertest) |
+| 0 | Git flow, Docker Compose, GitHub Actions CI, Husky + Biome | Unit + Integration (Vitest + Supertest) |
 | 1 | Деплой (Vercel + Railway + Neon), Preview env | Тесты бизнес-логики |
 | 2 | Code coverage (Codecov) | Граничные случаи, coverage goals |
 | 3 | — | Мокирование дат, таймзоны |
