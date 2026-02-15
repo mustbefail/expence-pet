@@ -46,6 +46,8 @@ jobs:
 
       - name: Generate Prisma Client
         run: cd apps/api && npx prisma generate
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
 
       - name: Run migrations
         run: cd apps/api && npx prisma migrate deploy
