@@ -4,12 +4,13 @@ import { env } from './config/env';
 async function main() {
   const app = await buildApp();
 
-  await app.listen({ port: env.PORT, host: '0.0.0.0' });
-  // biome-ignore lint/suspicious/noConsole: dev logging
-  console.log(`🚀 Server running on http://localhost:${env.PORT}`);
+  try {
+    const address = await app.listen({ port: env.PORT, host: '0.0.0.0' });
+    app.log.info(`Server ready at ${address}`);
+  } catch (err) {
+    app.log.error(err);
+    process.exit(1);
+  }
 }
 
-main().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+main();
