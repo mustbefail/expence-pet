@@ -24,7 +24,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       const payload = await request.jwtVerify<{ sub: string }>();
       request.userId = payload.sub;
     } catch {
-      throw new UnauthorizedError('Невалидный или истекший токен');
+      throw new UnauthorizedError('Invalid or expired token');
     }
   });
 };

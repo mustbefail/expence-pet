@@ -104,28 +104,32 @@ apps/api/src/
 
 ```typescript
 // modules/expenses/expenses.routes.ts
-import { FastifyPluginAsync } from 'fastify';
+import { type FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ExpenseService } from './expenses.service';
 import {
   createExpenseSchema,
   updateExpenseSchema,
   listExpensesQuerySchema,
-} from './expenses.schemas';
+} from '@expense-pet/shared;
 
-export const expenseRoutes: FastifyPluginAsync = async (app) => {
+// Тип FastifyPluginAsyncZod (не FastifyPluginAsync) — даёт типизацию из схем
+export const expenseRoutes: FastifyPluginAsyncZod = async (app) => {
   const service = new ExpenseService(app.prisma);
 
   // GET /expenses?month=2025-01&category=food&page=1&limit=20
-  app.get('/expenses', {
-    preHandler: [app.authenticate],  // JWT-проверка
+  // (префикс /expenses задаётся при регистрации в app.ts)
+  app.get('/', {
+    schema: { querystring: listExpensesQuerySchema },  // ← схема, не .parse()
+    preHandler: [app.authenticate],
   }, async (request, reply) => {
-    const query = listExpensesQuerySchema.parse(request.query);
-    const result = await service.list(request.userId, query);
+    // request.query типизирован автоматически из listExpensesQuerySchema
+    // Fastify провалидировал ДО входа в хендлер
+    const result = await service.list(request.userId, request.query);
     return reply.status(200).send(result);
   });
 
   // GET /expenses/:id
-  app.get('/expenses/:id', {
+  app.get('/:id', {
     preHandler: [app.authenticate],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
@@ -134,26 +138,27 @@ export const expenseRoutes: FastifyPluginAsync = async (app) => {
   });
 
   // POST /expenses
-  app.post('/expenses', {
+  app.post('/', {
+    schema: { body: createExpenseSchema },
     preHandler: [app.authenticate],
   }, async (request, reply) => {
-    const data = createExpenseSchema.parse(request.body);
-    const expense = await service.create(request.userId, data);
+    // request.body типизирован и провалидирован — никакого .parse()
+    const expense = await service.create(request.userId, request.body);
     return reply.status(201).send(expense);
   });
 
   // PUT /expenses/:id  (полное обновление)
-  app.put('/expenses/:id', {
+  app.put('/:id', {
+    schema: { body: updateExpenseSchema },
     preHandler: [app.authenticate],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const data = updateExpenseSchema.parse(request.body);
-    const expense = await service.update(request.userId, id, data);
+    const expense = await service.update(request.userId, id, request.body);
     return reply.status(200).send(expense);
   });
 
   // DELETE /expenses/:id
-  app.delete('/expenses/:id', {
+  app.delete('/:id', {
     preHandler: [app.authenticate],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
@@ -298,53 +303,104 @@ export class ExpenseService {
 
 ---
 
-## 4) Валидация: Zod-схемы
+## 4) Валидация: Zod + `fastify-type-provider-zod`
 
-Одно место для валидации, общие схемы в `packages/shared` (фронт тоже использует).
+Схемы живут в `packages/shared` — один источник правды для фронта и бэка.
+Валидация подключена через `fastify-type-provider-zod`: Fastify проверяет входные
+данные **до** вызова хендлера, а `request.body` / `request.query` становятся
+типизированными автоматически.
+
+### Настройка в `app.ts` (один раз)
 
 ```typescript
-// modules/expenses/expenses.schemas.ts
-// (или packages/shared/src/schemas/expense.ts — если шаришь с фронтом)
+import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+
+export async function buildApp(opts?: FastifyServerOptions) {
+  const app = Fastify({ ... });
+
+  // Подключить ДО регистрации роутов
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  // ... плагины и роуты
+}
+```
+
+### Схемы в `packages/shared`
+
+```typescript
+// packages/shared/src/schemas/expense.ts
 import { z } from 'zod';
 
-// --- Входные схемы (что приходит от клиента) ---
+export const CATEGORIES = [
+  'food', 'transport', 'entertainment',
+  'shopping', 'bills', 'health', 'other',
+] as const;
+
+export const categorySchema = z.enum(CATEGORIES);
 
 export const createExpenseSchema = z.object({
-  amount: z.number().positive('Сумма должна быть положительной'),
-  category: z.enum([
-    'food', 'transport', 'entertainment',
-    'shopping', 'bills', 'health', 'other',
-  ]),
+  amount: z.number().positive('Amount must be positive'),
+  category: categorySchema,
   description: z.string().max(200).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Формат: YYYY-MM-DD'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format: YYYY-MM-DD'),
 });
 
 export const updateExpenseSchema = createExpenseSchema.partial();
-// partial() — все поля становятся опциональными (для PATCH-подобного обновления)
+// partial() — все поля становятся опциональными
 
 export const listExpensesQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
-  category: z.enum([
-    'food', 'transport', 'entertainment',
-    'shopping', 'bills', 'health', 'other',
-  ]).optional(),
+  category: categorySchema.optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-// --- Выходные типы (что отдаёт API) ---
-// Обычно это Prisma-типы или их подмножества.
-// Не нужно дублировать — TypeScript выведет типы из Prisma.
-
-// --- Инферированные типы (для переиспользования) ---
+// Инферированные типы — переиспользуются в сервисах и на фронте
+export type Category = z.infer<typeof categorySchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 export type ListExpensesQuery = z.infer<typeof listExpensesQuerySchema>;
 ```
 
+### Использование в роуте
+
+```typescript
+import { createExpenseSchema, listExpensesQuerySchema } from '@expense-pet/shared';
+
+app.post('/', {
+  schema: { body: createExpenseSchema },  // ← объявляем схему
+}, async (request, reply) => {
+  // request.body уже провалидирован и типизирован — .parse() не нужен
+  const expense = await service.create(request.userId, request.body);
+  return reply.status(201).send(expense);
+});
+```
+
 **Важный момент: `z.coerce`**
 Query-параметры всегда приходят как строки. `?page=2` → `"2"`, не `2`.
 `z.coerce.number()` автоматически конвертирует строку в число.
+
+### Что происходит при ошибке валидации
+
+При невалидных данных Fastify возвращает ошибку **до** входа в хендлер.
+Error handler ловит её через `hasZodFastifySchemaValidationErrors` (не `instanceof ZodError`):
+
+```typescript
+// plugins/error-handler.ts
+import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
+
+if (hasZodFastifySchemaValidationErrors(err)) {
+  return reply.code(400).send({
+    error: 'VALIDATION_ERROR',
+    message: 'Validation error',
+    details: err.validation.map((issue) => ({
+      field: issue.instancePath.replace(/^\//, '').replaceAll('/', '.'),
+      message: issue.message ?? 'Invalid value',
+    })),
+  });
+}
+```
 
 ---
 
@@ -781,3 +837,367 @@ const expenses = await prisma.expense.findMany({
 - [ ] Что возвращается? (один объект / список с пагинацией / пустой 204?)
 - [ ] Есть ли побочные эффекты? (создать рефлексию при крупной трате?)
 - [ ] Как тестировать? (happy path + ошибки + граничные случаи)
+
+---
+
+## 12) Prisma plugin: декоратор `app.prisma`
+
+Prisma-клиент подключается как Fastify-декоратор — доступен везде как `app.prisma`.
+
+```typescript
+// plugins/prisma.ts
+import { PrismaPg } from '@prisma/adapter-pg';
+import type { FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
+import { PrismaClient } from '../../generated/prisma/client';
+
+// TypeScript знает про app.prisma во всём приложении
+declare module 'fastify' {
+  interface FastifyInstance {
+    prisma: PrismaClient;
+  }
+}
+
+const prismaPlugin: FastifyPluginAsync = async (app) => {
+  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+
+  const prisma = new PrismaClient({
+    adapter,
+    // Логи запросов только при debug — не засоряет обычные логи
+    log: app.log.level === 'debug' ? ['query', 'info', 'warn', 'error'] : ['error'],
+  });
+
+  await prisma.$connect();
+  app.decorate('prisma', prisma);  // ← вот так app.prisma становится доступен
+
+  // Закрываем соединение при остановке сервера
+  app.addHook('onClose', async () => {
+    await prisma.$disconnect();
+  });
+};
+
+export default fp(prismaPlugin);
+```
+
+### Зачем `fp()`
+
+Без `fp()` декоратор виден только внутри своего плагина. `fp()` («fastify-plugin»)
+поднимает декоратор на уровень всего приложения — он доступен во всех дочерних
+плагинах и роутах.
+
+```
+С fp()    → app.prisma доступен везде ✅
+Без fp()  → app.prisma виден только в prismaPlugin ❌
+```
+
+Это же правило касается `authPlugin` (декоратор `app.authenticate`) и любых других
+плагинов, которые добавляют что-то к `app`.
+
+---
+
+## 13) Logger: конфигурация per environment
+
+Fastify использует [pino](https://getpino.io/) для логов. В проекте настроен
+разный вывод в зависимости от окружения.
+
+```typescript
+// app.ts
+const envToLogger = {
+  development: {
+    transport: {
+      target: 'pino-pretty',  // человекочитаемый вывод с цветами
+      options: {
+        translateTime: 'HH:MM:ss Z',
+        ignore: 'pid,hostname',
+      },
+    },
+  },
+  production: true,   // JSON-логи (парсятся Datadog / CloudWatch / etc.)
+  test: false,        // логи выключены — не засоряют вывод тестов
+};
+
+export async function buildApp(opts?: FastifyServerOptions) {
+  const app = Fastify({
+    logger: envToLogger[env.NODE_ENV] ?? true,
+    ...opts,
+  });
+}
+```
+
+### Как логировать в коде
+
+```typescript
+// В роутах — через request.log (привязан к request-id трассировки)
+app.get('/', async (request) => {
+  request.log.info({ userId: request.userId }, 'Fetching expenses');
+});
+
+// В error-handler — логируем 500-ошибки с полным stack trace
+request.log.error(err);
+
+// В плагинах — через app.log
+app.log.info('Prisma connected');
+```
+
+```
+✅ Логировать:
+   - 500-ошибки с полным stack trace (в error-handler)
+   - Запуск сервера, подключение к БД
+   - Бизнес-события при необходимости (request.log.info)
+
+❌ НЕ логировать:
+   - Пароли, токены, персональные данные
+   - 4xx-ошибки (нормальное поведение клиента, не проблема сервера)
+   - console.log() в production-коде — только app.log / request.log
+```
+
+---
+
+## 14) Prefix в роутах: как работает `app.register`
+
+Когда модуль регистрируется с `{ prefix: '/expenses' }`, внутри модуля роуты
+пишутся **относительно этого префикса**, а не абсолютно.
+
+```typescript
+// app.ts
+await app.register(expenseRoutes, { prefix: '/expenses' });
+await app.register(authRoutes,    { prefix: '/auth' });
+```
+
+```typescript
+// modules/expenses/expenses.routes.ts
+
+// ✅ ПРАВИЛЬНО — относительные пути
+app.get('/', ...)        // → GET /expenses
+app.get('/:id', ...)     // → GET /expenses/:id
+app.post('/', ...)       // → POST /expenses
+
+// ❌ НЕПРАВИЛЬНО — дублируем префикс
+app.get('/expenses', ...)     // → GET /expenses/expenses  (404!)
+app.get('/expenses/:id', ...) // → GET /expenses/expenses/:id (404!)
+```
+
+### Добавить preHandler для всего модуля сразу
+
+```typescript
+export const expenseRoutes: FastifyPluginAsyncZod = async (app) => {
+  // Хук применится только к роутам внутри этого плагина
+  app.addHook('preHandler', app.authenticate);
+
+  app.get('/', async (request) => { ... });   // уже защищён
+  app.post('/', async (request) => { ... });  // уже защищён
+};
+```
+
+---
+
+## 15) Refresh tokens: flow и реализация
+
+Access token живёт `15m` (`sign: { expiresIn: '15m' }` в `plugins/auth.ts`).
+Чтобы пользователь не разлогинивался каждые 15 минут — нужны refresh tokens.
+В `config/env.ts` уже есть `JWT_REFRESH_SECRET` для этого.
+
+### Принцип
+
+```
+Логин → выдаём два токена:
+  access_token  (15 минут, в заголовке Authorization: Bearer ...)
+  refresh_token (7-30 дней, в httpOnly cookie)
+
+Запрос с истёкшим access_token:
+  → фронт ловит 401
+  → автоматически: POST /auth/refresh
+  → сервер проверяет refresh_token из cookie
+  → выдаёт новый access_token
+  → фронт повторяет исходный запрос
+```
+
+### Почему refresh token в httpOnly cookie
+
+```
+❌ localStorage   — уязвим к XSS: любой JS на странице читает токен
+❌ memory (var)   — сбрасывается при перезагрузке страницы
+✅ httpOnly cookie — JS не может прочитать, браузер отправляет автоматически
+```
+
+### Реализация эндпоинтов
+
+```typescript
+// POST /auth/login — выдаём оба токена
+app.post('/login', {
+  schema: { body: loginSchema },
+}, async (request, reply) => {
+  const { accessToken, refreshToken } = await service.login(request.body);
+
+  reply.setCookie('refresh_token', refreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 30 * 24 * 60 * 60,  // 30 дней в секундах
+    path: '/auth/refresh',       // cookie отправляется только на этот путь
+  });
+
+  return reply.send({ accessToken });
+});
+
+// POST /auth/refresh — обновляем access token
+app.post('/refresh', async (request, reply) => {
+  const refreshToken = request.cookies.refresh_token;
+  if (!refreshToken) throw new UnauthorizedError();
+
+  const { accessToken } = await service.refresh(refreshToken);
+  return reply.send({ accessToken });
+});
+
+// POST /auth/logout — сбрасываем refresh token
+app.post('/logout', async (request, reply) => {
+  reply.clearCookie('refresh_token', { path: '/auth/refresh' });
+  return reply.status(204).send();
+});
+```
+
+### ENV переменные
+
+```
+JWT_SECRET          — секрет для access tokens (min 32 символа)
+JWT_REFRESH_SECRET  — отдельный секрет для refresh tokens (min 32 символа)
+```
+
+Два разных секрета важны: если скомпрометирован один, второй остаётся защищённым.
+
+---
+
+## 16) Тестирование: service tests и route tests
+
+### Route tests: `buildApp()` + `app.inject()`
+
+`app.inject()` — встроенный в Fastify HTTP-клиент для тестов. Не поднимает
+реальный порт, работает in-process. Fastify выключает логи в `test`-окружении
+автоматически (см. раздел 13).
+
+```typescript
+// modules/expenses/__tests__/expenses.routes.test.ts
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { buildApp } from '../../../app';
+
+describe('POST /expenses', () => {
+  let app: Awaited<ReturnType<typeof buildApp>>;
+
+  beforeAll(async () => {
+    app = await buildApp();  // buildApp без listen() — реального порта нет
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('returns 401 without token', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/expenses',
+      body: { amount: 100, category: 'food', date: '2025-01-15' },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('returns 400 for invalid body', async () => {
+    const token = app.jwt.sign({ sub: 'user-123' });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/expenses',
+      headers: { authorization: `Bearer ${token}` },
+      body: { amount: -100 },  // невалидная сумма
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error).toBe('VALIDATION_ERROR');
+  });
+
+  it('creates expense with valid data', async () => {
+    const token = app.jwt.sign({ sub: 'user-123' });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/expenses',
+      headers: { authorization: `Bearer ${token}` },
+      body: { amount: 150, category: 'food', date: '2025-01-15' },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ amount: 150, category: 'food' });
+  });
+});
+```
+
+### Service tests: мок Prisma
+
+Сервисы не знают про HTTP — тестируются без поднятия приложения.
+
+```typescript
+// modules/expenses/__tests__/expenses.service.test.ts
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ExpenseService } from '../expenses.service';
+import { NotFoundError, ForbiddenError } from '../../../shared/errors';
+
+const prismaMock = {
+  expense: {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    count: vi.fn(),
+  },
+};
+
+describe('ExpenseService.getById', () => {
+  let service: ExpenseService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new ExpenseService(prismaMock as any);
+  });
+
+  it('throws NotFoundError when expense does not exist', async () => {
+    prismaMock.expense.findUnique.mockResolvedValue(null);
+
+    await expect(service.getById('user-1', 'expense-1'))
+      .rejects.toThrow(NotFoundError);
+  });
+
+  it('throws ForbiddenError when expense belongs to another user', async () => {
+    prismaMock.expense.findUnique.mockResolvedValue({
+      id: 'expense-1',
+      userId: 'other-user',
+    });
+
+    await expect(service.getById('user-1', 'expense-1'))
+      .rejects.toThrow(ForbiddenError);
+  });
+
+  it('returns expense when it belongs to the user', async () => {
+    const mockExpense = { id: 'expense-1', userId: 'user-1', amount: 100 };
+    prismaMock.expense.findUnique.mockResolvedValue(mockExpense);
+
+    const result = await service.getById('user-1', 'expense-1');
+    expect(result).toEqual(mockExpense);
+  });
+});
+```
+
+### Структура тестов
+
+```
+modules/expenses/
+├── expenses.routes.ts
+├── expenses.service.ts
+└── __tests__/
+    ├── expenses.routes.test.ts   ← интеграционные (buildApp + app.inject)
+    └── expenses.service.test.ts  ← юнит (мок Prisma, без HTTP)
+```
+
+```bash
+npm run test          # все тесты один раз
+npm run test:watch    # watch-режим при разработке
+```
