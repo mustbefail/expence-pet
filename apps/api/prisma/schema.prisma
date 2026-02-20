@@ -14,15 +14,16 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String?   @default("")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?  @default("")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  expenses     Expense[]
-  budgets      Budget[]
+  expenses   Expense[]
+  budgets    Budget[]
+  categories Category[]
 
   @@map("users")
 }
@@ -30,30 +31,49 @@ model User {
 model Expense {
   id          String   @id @default(uuid())
   userId      String   @map("user_id")
-  amount      Decimal @db.Decimal(10, 2)
-  category    String
+  amount      Decimal  @db.Decimal(10, 2)
+  categoryId  Int      @map("category_id")
   description String?
   date        DateTime @db.Date
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
 
   @@index([userId, date])
-  @@index([userId, category])
+  @@index([userId, categoryId])
   @@map("expenses")
 }
 
 model Budget {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
-  amount    Decimal @db.Decimal(10, 2)
+  amount    Decimal  @db.Decimal(10, 2)
   month     String
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, month])
   @@map("budgets")
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  title    String    @default("")
+  expenses Expense[]
+  userId   String    @map("user_id")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("categories")
+}
+
+model DefaultCategory {
+  id    Int    @id @default(autoincrement())
+  title String
+
+  @@map("default_categories")
 }
