@@ -61,19 +61,22 @@ model Budget {
 }
 
 model Category {
-  id       Int       @id @default(autoincrement())
-  title    String    @default("")
-  expenses Expense[]
-  userId   String    @map("user_id")
+  id                Int       @id @default(autoincrement())
+  title             String    @default("")
+  expenses          Expense[]
+  userId            String    @map("user_id")
+  defaultCategoryId Int?      @map("default_category_id")
 
-  user User @relation(fields: [userId], references: [id])
+  user            User             @relation(fields: [userId], references: [id])
+  defaultCategory DefaultCategory? @relation(fields: [defaultCategoryId], references: [id])
 
   @@map("categories")
 }
 
 model DefaultCategory {
-  id    Int    @id @default(autoincrement())
-  title String
+  id         Int        @id @default(autoincrement())
+  title      String
+  categories Category[]
 
   @@map("default_categories")
 }

@@ -1,5 +1,5 @@
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
     container_name: expense-pet-db
     restart: unless-stopped
@@ -17,5 +17,72 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    container_name: expense-pet-api
+    restart: unless-stopped
+    env_file:
+      - ./apps/api/.env
+    environment:
+      DATABASE_URL: postgresql://expense_pet:local_password@db:5432/expense_pet
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./apps/api/prisma:/app/apps/api/prisma
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile.dev
+    container_name: expense-pet-web
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://expense-pet.localhost/api
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/index.html:/app/apps/web/index.html
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      - api
+
+  studio:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    container_name: expense-pet-studio
+    restart: unless-stopped
+    command: ["npx", "prisma", "studio", "--port", "5555", "--browser", "none"]
+    environment:
+      DATABASE_URL: postgresql://expense_pet:local_password@db:5432/expense_pet
+    ports:
+      - "5555:5555"
+    volumes:
+      - ./apps/api/prisma:/app/apps/api/prisma
+    depends_on:
+      db:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: expense-pet-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
