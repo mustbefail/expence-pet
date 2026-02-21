@@ -20,7 +20,9 @@
     "paths": {
       "@expense-pet/shared": ["../../shared/src"],
       "@/prisma/*": ["./generated/prisma/*"],
-      "@/config/*": ["./src/config/*"]
+      "@/config/*": ["./src/config/*"],
+      "@/modules/*": ["./src/modules/*"],
+      "@/shared/*": ["./src/shared/*"]
     }
   },
   "include": ["src", "generated"],

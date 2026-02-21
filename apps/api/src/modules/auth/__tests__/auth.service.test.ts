@@ -1,7 +1,7 @@
 import argon2 from 'argon2';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '../../../../generated/prisma/client';
-import { UnauthorizedError } from '../../../shared/errors';
+import type { PrismaClient } from '@/prisma/client';
+import { UnauthorizedError } from '@/shared/errors';
 import { AuthService } from '../auth.service';
 
 vi.mock('../../../config/env', () => ({

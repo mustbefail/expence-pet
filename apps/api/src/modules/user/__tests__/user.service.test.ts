@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '../../../../generated/prisma/client';
-import { ConflictError } from '../../../shared/errors';
+import type { PrismaClient } from '@/prisma/client';
+import { ConflictError } from '@/shared/errors';
 import { UserService } from '../user.service';
 
 vi.mock('argon2', () => ({

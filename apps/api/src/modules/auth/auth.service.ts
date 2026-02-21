@@ -1,8 +1,8 @@
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
+import { env } from '@/config/env';
 import type { PrismaClient } from '@/prisma/client';
-import { env } from '../../config/env';
-import { UnauthorizedError } from '../../shared/errors';
+import { UnauthorizedError } from '@/shared/errors';
 
 const JWT_SECRET = env.JWT_SECRET;
 const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET;
