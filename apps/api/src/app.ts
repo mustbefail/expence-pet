@@ -11,7 +11,9 @@ import {
 import { env } from './config/env';
 import { envToLogger, swaggerOpts } from './config/plugin.config';
 import { authRoutes } from './modules/auth/auth.routes';
+import { expensesRoutes } from './modules/expenses/expenses.routes';
 import { healthcheckRoutes } from './modules/healthcheck/healthcheckRoutes';
+import { userRoutes } from './modules/user/user.routes';
 import authPlugin from './plugins/auth';
 import errorHandlerPlugin from './plugins/error-handler';
 import prismaPlugin from './plugins/prisma';
@@ -37,14 +39,14 @@ export async function buildApp(opts?: FastifyServerOptions) {
 
   // --- Open Routes ---
   await app.register(authRoutes, { prefix: '/auth' });
+  await app.register(userRoutes, { prefix: '/user' });
   await app.register(healthcheckRoutes, { prefix: '/health' });
   app.register(fastifySwaggerUI, { routePrefix: '/documentation' });
 
   // --- Protected Routes ---
   await app.register(async (api) => {
     api.addHook('preHandler', app.authenticate);
-
-    // await api.register(expenseRoutes, {prefix: '/expenses'});
+    api.register(expensesRoutes, { prefix: '/expenses' });
     // await api.register(budgetRoutes, {prefix: '/budgets'});
   });
 

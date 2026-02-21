@@ -15,7 +15,13 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@expense-pet/shared": ["../../shared/src"],
+      "@/prisma/*": ["./generated/prisma/*"],
+      "@/config/*": ["./src/config/*"]
+    }
   },
   "include": ["src", "generated"],
   "exclude": ["dist", "node_modules"]

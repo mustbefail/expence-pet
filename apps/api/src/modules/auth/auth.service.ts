@@ -1,8 +1,8 @@
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
-import type { PrismaClient } from '../../../generated/prisma/client';
+import type { PrismaClient } from '@/prisma/client';
 import { env } from '../../config/env';
-import { ConflictError, UnauthorizedError } from '../../shared/errors';
+import { UnauthorizedError } from '../../shared/errors';
 
 const JWT_SECRET = env.JWT_SECRET;
 const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET;
@@ -10,31 +10,8 @@ const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET;
 export class AuthService {
   constructor(private prisma: PrismaClient) {}
 
-  async findUserByEmail(email: string) {
-    return this.prisma.user.findUnique({ where: { email } });
-  }
-
-  async register(email: string, password: string) {
-    const user = await this.findUserByEmail(email);
-
-    if (user) throw new ConflictError('User already exists');
-
-    try {
-      const passwordHash = await argon2.hash(password);
-      const user = await this.prisma.user.create({
-        data: {
-          email,
-          passwordHash,
-        },
-      });
-      return this.generateToken(user.id);
-    } catch {
-      throw new Error('Failed to create user');
-    }
-  }
-
   async login(email: string, password: string) {
-    const user = await this.findUserByEmail(email);
+    const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) throw new UnauthorizedError('Invalid credentials');
     const valid = await argon2.verify(user.passwordHash, password);
     if (!valid) throw new UnauthorizedError('Invalid credentials');

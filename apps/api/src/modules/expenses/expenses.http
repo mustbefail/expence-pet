@@ -1,0 +1,49 @@
+### Create expense
+POST http://localhost:3000/expenses
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+Content-Type: application/json
+
+{
+  "amount": 50.25,
+  "categoryId": 1,
+  "description": "Grocery shopping",
+  "date": "2024-01-15"
+}
+
+### List expenses (with pagination and filters)
+GET http://localhost:3000/expenses?page=1&limit=20&month=2024-01&categoryId=1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+### List expenses (without filters)
+GET http://localhost:3000/expenses
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+
+### Get expense by ID
+GET http://localhost:3000/expenses/expense-id-here
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+
+
+
+### Update expense
+PUT http://localhost:3000/expenses/expense-id-here
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+Content-Type: application/json
+
+{
+  "amount": 75.50,
+  "categoryId": 2,
+  "description": "Updated description",
+  "date": "2024-01-20"
+}
+
+### Update expense (partial)
+PUT http://localhost:3000/expenses/expense-id-here
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+Content-Type: application/json
+
+{
+  "amount": 100.00
+}
+
+### Delete expense
+DELETE http://localhost:3000/expenses/expense-id-here
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
