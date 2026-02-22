@@ -2,20 +2,28 @@ import type {
   CreateExpenseInput,
   ListExpensesQuery,
   UpdateExpenseInput,
-} from '@expense-pet/shared/';
-import type { Expense } from '@/prisma/browser';
-import type { PrismaClient } from '@/prisma/client';
-import { ForbiddenError, NotFoundError } from '../../shared/errors';
-import { nextMonth } from '../../shared/utils';
+} from '@expense-pet/shared';
+import type { Prisma, PrismaClient } from '@/prisma/client';
+import { NotFoundError } from '@/shared/errors';
+import { paginate } from '@/shared/pagination';
+import { nextMonth } from '@/shared/utils';
+
+const expenseSelect = {
+  id: true,
+  amount: true,
+  description: true,
+  date: true,
+  category: { select: { id: true, title: true } },
+};
 
 export class ExpensesService {
   constructor(private prisma: PrismaClient) {}
 
   async list(userId: string, query: ListExpensesQuery) {
-    const { month, categoryId, page = 1, limit = 20 } = query;
-    const where = {
+    const { month, categoriesId, page = 1, limit = 20 } = query;
+    const where: Prisma.ExpenseWhereInput = {
       userId,
-      ...(categoryId && { categoryId }),
+      ...(categoriesId?.length && { categoryId: { in: categoriesId } }),
       ...(month && {
         date: {
           gte: new Date(`${month}-01`),
@@ -24,9 +32,10 @@ export class ExpensesService {
       }),
     };
 
-    const [expenses, total] = await Promise.all([
+    const [items, total] = await Promise.all([
       this.prisma.expense.findMany({
         where,
+        select: expenseSelect,
         orderBy: { date: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
@@ -34,45 +43,60 @@ export class ExpensesService {
       this.prisma.expense.count({ where }),
     ]);
 
-    return {
-      expenses,
-      pagination: { page, limit, total },
-    };
+    const { data: expenses, pagination } = paginate(items, total, query);
+
+    return { expenses, pagination };
   }
 
   async getById(userId: string, expenseId: string) {
-    const expense = await this.prisma.expense.findUnique({ where: { id: expenseId } });
-
+    const expense = await this.prisma.expense.findFirst({
+      where: { id: expenseId, userId },
+      select: expenseSelect,
+    });
     if (!expense) throw new NotFoundError('Expense not found');
-    if (expense.userId !== userId) throw new ForbiddenError('This expense does not belong to you');
-
     return expense;
   }
 
-  async create(userId: string, data: CreateExpenseInput): Promise<Expense> {
+  async create(userId: string, data: CreateExpenseInput) {
+    const { categoryId } = data;
+    const userCategory = await this.prisma.userCategory.findUnique({
+      where: { userId_categoryId: { userId, categoryId } },
+    });
+    if (!userCategory) throw new NotFoundError('Category not found or user does not have access');
+
     return this.prisma.expense.create({
       data: {
         ...data,
         userId,
         date: new Date(data.date),
       },
+      select: expenseSelect,
     });
   }
 
   async update(userId: string, expenseId: string, data: UpdateExpenseInput) {
+    const { categoryId } = data;
     await this.getById(userId, expenseId);
 
+    if (categoryId) {
+      // TODO: if logic will duplicates again, move all db requests to repository layer
+      const userCategory = await this.prisma.userCategory.findUnique({
+        where: { userId_categoryId: { userId, categoryId } },
+      });
+      if (!userCategory) throw new NotFoundError('Category not found or user does not have access');
+    }
     return this.prisma.expense.update({
       where: { id: expenseId },
       data: {
         ...data,
         date: data.date ? new Date(data.date) : undefined,
       },
+      select: expenseSelect,
     });
   }
 
   async delete(userId: string, expenseId: string) {
     await this.getById(userId, expenseId);
-    return this.prisma.expense.delete({ where: { id: expenseId } });
+    return this.prisma.expense.delete({ where: { id: expenseId }, select: expenseSelect });
   }
 }

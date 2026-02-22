@@ -1,17 +1,17 @@
 ### Create expense
-POST http://localhost:3000/expenses
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
+POST https://expense-pet.localhost/api/expenses/
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYjE2ZWYxZS01MTU4LTQxYTQtODRlMS1iNjk3MTZhYTU1YmQiLCJpYXQiOjE3NzE2NTc2MjcsImV4cCI6MTc3MTY1ODUyN30.484wmfJu1AdjxmD6MzsAmGuVWy7X1Bei4YZhIC6jBNA"
 Content-Type: application/json
 
 {
-  "amount": 50.25,
-  "categoryId": 1,
-  "description": "Grocery shopping",
+  "amount": 1550.25,
+  "categoriesId": 4,
+  "description": "Балавство",
   "date": "2024-01-15"
 }
 
 ### List expenses (with pagination and filters)
-GET http://localhost:3000/expenses?page=1&limit=20&month=2024-01&categoryId=1
+GET http://localhost:3000/expenses?page=1&limit=20&month=2024-01&categoriesId=1
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMGVlNzE1OC01NWI4LTQ3OTktYTgyNS0yZDJkM2EwMDFmOWIiLCJpYXQiOjE3NzE2MTkwNjEsImV4cCI6MTc3MTYxOTk2MX0.y7sQMuLXsz5cvC8nl3-ECoItObucLIYvN_l-QNe5iLI
 ### List expenses (without filters)
 GET http://localhost:3000/expenses
@@ -30,7 +30,7 @@ Content-Type: application/json
 
 {
   "amount": 75.50,
-  "categoryId": 2,
+  "categoriesId": 2,
   "description": "Updated description",
   "date": "2024-01-20"
 }
