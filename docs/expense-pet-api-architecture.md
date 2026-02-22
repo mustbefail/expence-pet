@@ -814,7 +814,7 @@ return await prisma.user.findUnique({
 // ПЛОХО — 1 запрос на список + N запросов на категории
 const expenses = await prisma.expense.findMany({ where: { userId } });
 for (const e of expenses) {
-  e.categoryName = await prisma.category.findUnique({ where: { id: e.categoryId } });
+  e.categoryName = await prisma.category.findUnique({ where: { id: e.categoriesId } });
 }
 
 // ХОРОШО — один запрос с include
