@@ -1,29 +1,40 @@
-import { registerSchema } from '@expense-pet/shared';
+import { userSafeSchema, userUpdateSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { AuthService } from '../auth/auth.service';
-import { UserService } from './user.service';
+import { z } from 'zod';
+import { UserService } from '@/modules/user/user.service';
+import { paramsSchema } from '@/shared/schema';
+
+const userResponse = z.object({ user: userSafeSchema });
+const usersResponse = z.object({ users: z.array(userSafeSchema) });
+const deleteResponse = z.object({ message: z.string(), userId: z.string() });
+
+const byIdOpts = { schema: { params: paramsSchema, response: { 200: userResponse } } };
 
 export const userRoutes: FastifyPluginAsyncZod = async (app) => {
-  const userService = new UserService(app.prisma);
-  const authService = new AuthService(app.prisma);
+  const service = new UserService(app.prisma);
 
-  app.post('/', { schema: { body: registerSchema } }, async (request, reply) => {
-    const { email, password } = request.body;
-    const user = await userService.create(email, password);
-    const { accessToken, refreshToken } = authService.generateToken(user.id);
-    reply.setCookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      path: '/auth',
-      maxAge: 60 * 60 * 24 * 30,
-    });
-    reply.status(201);
-    return { accessToken };
+  app.get('/all', { schema: { response: { 200: usersResponse } } }, async () => ({
+    users: await service.getAll(),
+  }));
+  // get current user info
+  app.get('/', { schema: { response: { 200: userResponse } } }, async (request) => ({
+    user: await service.getById(request.userId),
+  }));
+  // get user info by id
+  // TODO: remove if it's not needed
+  app.get('/:id', byIdOpts, async (request) => ({
+    user: await service.getById(request.params.id),
+  }));
+
+  app.put(
+    '/',
+    { schema: { body: userUpdateSchema, response: { 200: userResponse } } },
+    async (request) => ({
+      user: await service.update(request.userId, request.body),
+    }),
+  );
+  app.delete('/', { schema: { response: { 200: deleteResponse } } }, async (request) => {
+    await service.delete(request.userId);
+    return { message: `User deleted`, userId: request.userId };
   });
-
-  app.get('/all', async () => ({}));
-  app.get('/:id', async () => ({}));
-  app.put('/:id', async () => ({}));
-  app.delete('/:id', async () => ({}));
 };

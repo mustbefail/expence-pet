@@ -1,6 +1,17 @@
+import type { UserUpdateInput } from '@expense-pet/shared';
 import argon2 from 'argon2';
 import type { PrismaClient } from '@/prisma/client';
-import { ConflictError } from '@/shared/errors';
+import { ConflictError, NotFoundError } from '@/shared/errors';
+import { handlePrismaError } from '@/shared/prisma-error';
+
+const userSafeSelect = {
+  id: true,
+  name: true,
+  email: true,
+  currency: true,
+  dob: true,
+  gender: true,
+};
 
 export class UserService {
   constructor(private prisma: PrismaClient) {}
@@ -13,19 +24,36 @@ export class UserService {
 
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({ data: { email, passwordHash } });
-      const defaults = await tx.defaultCategory.findMany();
-      await tx.category.createMany({
-        data: defaults.map((d) => ({ title: d.title, userId: user.id })),
+      const defaultCategories = await tx.category.findMany({ where: { isDefault: true } });
+      await tx.userCategory.createMany({
+        data: defaultCategories.map((d) => ({ userId: user.id, categoryId: d.id })),
       });
-      return user;
+      return user.id;
     });
   }
 
-  update() {}
+  async update(userId: string, data: UserUpdateInput) {
+    return this.prisma.user
+      .update({ where: { id: userId }, data, select: userSafeSelect })
+      .catch(handlePrismaError);
+  }
 
-  delete() {}
+  async delete(userId: string) {
+    return this.prisma.user.delete({ where: { id: userId } }).catch(handlePrismaError);
+  }
 
-  getAll() {}
+  async getAll() {
+    return this.prisma.user.findMany({
+      select: userSafeSelect,
+    });
+  }
 
-  getById() {}
+  async getById(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: userSafeSelect,
+    });
+    if (!user) throw new NotFoundError('User not found');
+    return user;
+  }
 }
