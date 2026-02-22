@@ -24,4 +24,4 @@ RUN npx prisma generate
 EXPOSE 3000
 
 # Без --env-file: env vars приходять з docker-compose environment
-CMD ["npx", "tsx", "watch", "src/server.ts"]
+CMD ["node", "--watch-path=src", "--watch-path=../../packages/shared/src", "--import", "tsx", "src/server.ts"]

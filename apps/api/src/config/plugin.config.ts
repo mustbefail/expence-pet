@@ -13,16 +13,25 @@ export const envToLogger = {
   },
   production: true,
   test: false,
-};
+} as const;
 
 export const swaggerOpts: SwaggerOptions = {
   openapi: {
     info: {
-      title: 'SampleApi',
-      description: 'Sample backend service',
+      title: 'expense-pet-api',
+      description: 'API for managing expenses for different users',
       version: '1.0.0',
     },
-    servers: [],
+    servers: [{ url: '/api' }],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+    },
   },
   transform: jsonSchemaTransform,
-};
+} as const;

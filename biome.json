@@ -59,7 +59,8 @@
       "quoteStyle": "single",
       "trailingCommas": "all",
       "semicolons": "always",
-      "arrowParentheses": "always"
+      "arrowParentheses": "always",
+      "expand": "auto"
     }
   },
   "json": {

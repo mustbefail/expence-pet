@@ -8,6 +8,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { categoriesRoutes } from '@/modules/categories/categories.routes';
 import { env } from './config/env';
 import { envToLogger, swaggerOpts } from './config/plugin.config';
 import { authRoutes } from './modules/auth/auth.routes';
@@ -39,14 +40,19 @@ export async function buildApp(opts?: FastifyServerOptions) {
 
   // --- Open Routes ---
   await app.register(authRoutes, { prefix: '/auth' });
-  await app.register(userRoutes, { prefix: '/user' });
   await app.register(healthcheckRoutes, { prefix: '/health' });
   app.register(fastifySwaggerUI, { routePrefix: '/documentation' });
 
   // --- Protected Routes ---
   await app.register(async (api) => {
+    api.addHook('onRoute', (route) => {
+      route.schema ??= {};
+      route.schema.security ??= [{ bearerAuth: [] }];
+    });
     api.addHook('preHandler', app.authenticate);
-    api.register(expensesRoutes, { prefix: '/expenses' });
+    await api.register(userRoutes, { prefix: '/user' });
+    await api.register(expensesRoutes, { prefix: '/expenses' });
+    await api.register(categoriesRoutes, { prefix: '/categories' });
     // await api.register(budgetRoutes, {prefix: '/budgets'});
   });
 

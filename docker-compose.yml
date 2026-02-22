@@ -27,6 +27,7 @@ services:
       - ./apps/api/.env
     environment:
       DATABASE_URL: postgresql://expense_pet:local_password@db:5432/expense_pet
+      CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./apps/api/src:/app/apps/api/src
       - ./apps/api/prisma:/app/apps/api/prisma
@@ -46,6 +47,7 @@ services:
     volumes:
       - ./apps/web/src:/app/apps/web/src
       - ./apps/web/index.html:/app/apps/web/index.html
+      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
       - ./packages/shared/src:/app/packages/shared/src
     depends_on:
       - api

@@ -4,6 +4,10 @@ expense-pet.localhost {
     reverse_proxy api:3000
   }
 
+  handle /documentation/* {
+    reverse_proxy api:3000
+  }
+
   handle {
     reverse_proxy web:5173
   }
