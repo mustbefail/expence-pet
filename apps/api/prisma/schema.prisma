@@ -13,17 +13,41 @@ datasource db {
   provider = "postgresql"
 }
 
-model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  name         String?  @default("")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+enum Gender {
+  MALE
+  FEMALE
+  ANY
+}
 
-  expenses   Expense[]
-  budgets    Budget[]
-  categories Category[]
+enum AiPersonality {
+  SARCASTIC
+  FRIENDLY
+  STRICT
+  NEUTRAL
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  passwordHash  String        @map("password_hash")
+  name          String        @default("")
+  points        Int           @default(0)
+  currentStreak Int           @default(0)
+  longestStreak Int           @default(0)
+  level         Int           @default(1)
+  currency      String        @default("UAH")
+  gender        Gender?
+  photo         String?
+  dob           DateTime?
+  aiPersonality AiPersonality @default(FRIENDLY)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  expenses       Expense[]
+  budgets        Budget[]
+  aiObservations AiObservation[]
+  userCategories UserCategory[]
 
   @@map("users")
 }
@@ -38,8 +62,9 @@ model Expense {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category @relation(fields: [categoryId], references: [id])
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category   @relation(fields: [categoryId], references: [id])
+  aiComments AiComment?
 
   @@index([userId, date])
   @@index([userId, categoryId])
@@ -61,22 +86,51 @@ model Budget {
 }
 
 model Category {
-  id                Int       @id @default(autoincrement())
-  title             String    @default("")
-  expenses          Expense[]
-  userId            String    @map("user_id")
-  defaultCategoryId Int?      @map("default_category_id")
+  id        Int     @id @default(autoincrement())
+  title     String
+  isDefault Boolean @default(false)
+  isBase    Boolean @default(false)
 
-  user            User             @relation(fields: [userId], references: [id])
-  defaultCategory DefaultCategory? @relation(fields: [defaultCategoryId], references: [id])
+  users    UserCategory[]
+  expenses Expense[]
 
   @@map("categories")
 }
 
-model DefaultCategory {
-  id         Int        @id @default(autoincrement())
-  title      String
-  categories Category[]
+model UserCategory {
+  userId     String @map("user_id")
+  categoryId Int    @map("category_id")
 
-  @@map("default_categories")
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+  @@map("user_categories")
+}
+
+model AiComment {
+  id        String   @id @default(uuid())
+  content   String   @default("")
+  expenseId String   @unique @map("expense_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@map("ai_comments")
+}
+
+model AiObservation {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  tag             String
+  summary         String
+  weight          Float    @default(1.0)
+  lastTriggeredAt DateTime @default(now())
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tag])
+  @@index([lastTriggeredAt])
+  @@map("ai_observations")
 }
