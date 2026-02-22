@@ -1,4 +1,4 @@
-POST localhost:3000/auth/login
+POST https://expense-pet.localhost/api/auth/login
 Content-Type: application/json
 
 {

@@ -33,10 +33,6 @@ export class AuthService {
   }
 
   generateToken(userId: string) {
-    if (!userId) throw new TypeError('userId not defined');
-    if (!JWT_SECRET || !JWT_REFRESH_SECRET)
-      throw new TypeError('JWT_SECRET or JWT_REFRESH_SECRET not defined');
-
     const accessToken = jwt.sign({ sub: userId }, JWT_SECRET, { expiresIn: '15m' });
     const refreshToken = jwt.sign({ sub: userId }, JWT_REFRESH_SECRET, { expiresIn: '30d' });
 
