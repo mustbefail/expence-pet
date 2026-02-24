@@ -4,9 +4,16 @@ import { UserService } from '@/modules/user/user.service';
 import { UnauthorizedError } from '@/shared/errors';
 import { AuthService } from './auth.service';
 
-const loginOpts = { schema: { body: loginSchema, response: { 200: tokenResponseSchema } } };
-const registerOpts = { schema: { body: registerSchema, response: { 201: tokenResponseSchema } } };
-const refreshOpts = { schema: { response: { 200: tokenResponseSchema } } };
+const rateLimitOpts = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } };
+const loginOpts = {
+  schema: { body: loginSchema, response: { 200: tokenResponseSchema } },
+  ...rateLimitOpts,
+};
+const registerOpts = {
+  schema: { body: registerSchema, response: { 201: tokenResponseSchema } },
+  ...rateLimitOpts,
+};
+const refreshOpts = { schema: { response: { 200: tokenResponseSchema } }, ...rateLimitOpts };
 
 const cookieConfig = {
   httpOnly: true,
@@ -47,6 +54,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.post('/logout', async (_, reply) => {
+    // TODO: implement access token denylist (Redis) for immediate invalidation
     reply.clearCookie('refreshToken', removeCookieConfig);
     return reply.send();
   });
