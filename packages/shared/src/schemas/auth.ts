@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const registerSchema = z.object({
   email: z.email('Invalid email address'),
-  password: z.string().min(8, 'Min 8 characters'),
+  password: z.string().min(8, 'Min 8 characters').max(128, 'Max 128 characters'),
 });
 
 export const loginSchema = z.object({

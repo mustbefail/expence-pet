@@ -9,7 +9,7 @@ export const expenseSchema = z.object({
 });
 
 export const createExpenseSchema = z.object({
-  amount: z.number().positive('Amount must be positive'),
+  amount: z.number().positive('Amount must be positive').max(99999999.99, 'Amount too large'),
   categoryId: z.number(),
   description: z.string().max(200).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format: YYYY-MM-DD'),

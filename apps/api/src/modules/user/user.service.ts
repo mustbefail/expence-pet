@@ -42,12 +42,6 @@ export class UserService {
     return this.prisma.user.delete({ where: { id: userId } }).catch(handlePrismaError);
   }
 
-  async getAll() {
-    return this.prisma.user.findMany({
-      select: userSafeSelect,
-    });
-  }
-
   async getById(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

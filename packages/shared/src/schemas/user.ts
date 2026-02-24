@@ -12,15 +12,14 @@ export const userSafeSchema = z.object({
 });
 
 export const userSchema = z.object({
-  name: z.string(),
-  email: z.email(),
-  currency: z.string(),
+  name: z.string().max(100),
+  email: z.email().max(254),
+  currency: z.string().max(10),
   dob: z.string().regex(/^\d{2}-\d{2}-\d{4}$/),
   gender: z.enum(genderOptions),
 });
 
 export const userUpdateSchema = userSchema.partial();
 
-export type UserSafe = z.infer<typeof userSafeSchema>;
 export type User = z.infer<typeof userSchema>;
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>;

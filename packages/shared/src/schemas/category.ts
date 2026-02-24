@@ -8,7 +8,7 @@ export const categorySchema = z.object({
 });
 
 export const createCategorySchema = z.object({
-  title: z.string().min(1),
+  title: z.string().min(1).max(100),
 });
 
 export const updateCategorySchema = createCategorySchema;

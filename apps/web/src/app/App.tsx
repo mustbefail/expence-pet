@@ -1,5 +1,5 @@
+import { AppRouter } from '@/app/router.tsx';
 import { Providers } from './providers';
-import { AppRouter } from './router';
 
 export function App() {
   return (

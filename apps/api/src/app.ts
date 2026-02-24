@@ -32,18 +32,24 @@ export async function buildApp(opts?: FastifyServerOptions) {
   app.setSerializerCompiler(serializerCompiler);
 
   // --- Plugins ---
-  app.register(fastifySwagger, swaggerOpts);
 
-  await app.register(cors, { origin: env.CORS_ORIGIN });
+  await app.register(cookiePlugin);
+  await app.register(helmet);
+  await app.register(fastifyRateLimit, { max: 100 });
+  await app.register(cors, { origin: env.CORS_ORIGIN, credentials: true });
   await app.register(errorHandlerPlugin);
   await app.register(prismaPlugin);
   await app.register(authPlugin);
-  await app.register(cookiePlugin);
+
+  // --- Swagger ---
+  if (env.NODE_ENV !== 'production') {
+    app.register(fastifySwagger, swaggerOpts);
+    app.register(fastifySwaggerUI, { routePrefix: '/documentation' });
+  }
 
   // --- Open Routes ---
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(healthcheckRoutes, { prefix: '/health' });
-  app.register(fastifySwaggerUI, { routePrefix: '/documentation' });
 
   // --- Protected Routes ---
   await app.register(async (api) => {

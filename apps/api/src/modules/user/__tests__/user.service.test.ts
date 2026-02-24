@@ -130,27 +130,6 @@ describe('UserService', () => {
     });
   });
 
-  describe('getAll', () => {
-    it('returns all users with safe fields', async () => {
-      mockUserFindMany.mockResolvedValue([safeUser]);
-
-      const result = await service.getAll();
-
-      expect(result).toEqual([safeUser]);
-      expect(mockUserFindMany).toHaveBeenCalledWith({
-        select: expect.objectContaining({ id: true, email: true }),
-      });
-    });
-
-    it('returns empty array if no users', async () => {
-      mockUserFindMany.mockResolvedValue([]);
-
-      const result = await service.getAll();
-
-      expect(result).toEqual([]);
-    });
-  });
-
   describe('getById', () => {
     it('returns user by id', async () => {
       mockUserFindUnique.mockResolvedValue(safeUser);
