@@ -19,11 +19,14 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string) {
+    //TODO: implement server-side token revocation
     if (!JWT_REFRESH_SECRET) throw new TypeError('JWT_REFRESH_SECRET not defined');
 
     let decoded: jwt.JwtPayload;
     try {
-      decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET) as jwt.JwtPayload;
+      decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET, {
+        algorithms: ['HS256'],
+      }) as jwt.JwtPayload;
     } catch {
       throw new UnauthorizedError('Invalid refresh token');
     }
@@ -33,8 +36,14 @@ export class AuthService {
   }
 
   generateToken(userId: string) {
-    const accessToken = jwt.sign({ sub: userId }, JWT_SECRET, { expiresIn: '15m' });
-    const refreshToken = jwt.sign({ sub: userId }, JWT_REFRESH_SECRET, { expiresIn: '30d' });
+    const accessToken = jwt.sign({ sub: userId }, JWT_SECRET, {
+      expiresIn: '15m',
+      algorithm: 'HS256',
+    });
+    const refreshToken = jwt.sign({ sub: userId }, JWT_REFRESH_SECRET, {
+      expiresIn: '30d',
+      algorithm: 'HS256',
+    });
 
     return { accessToken, refreshToken };
   }

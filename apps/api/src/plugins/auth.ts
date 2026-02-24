@@ -16,7 +16,8 @@ declare module 'fastify' {
 const authPlugin: FastifyPluginAsync = async (app) => {
   await app.register(jwt, {
     secret: env.JWT_SECRET,
-    sign: { expiresIn: '15m' },
+    sign: { expiresIn: '15m', algorithm: 'HS256' },
+    verify: { algorithms: ['HS256'] },
   });
 
   app.decorate('authenticate', async (request: FastifyRequest) => {
