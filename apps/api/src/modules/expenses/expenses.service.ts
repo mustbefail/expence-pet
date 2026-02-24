@@ -6,6 +6,7 @@ import type {
 import type { Prisma, PrismaClient } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
 import { paginate } from '@/shared/pagination';
+import { handlePrismaError } from '@/shared/prisma-error';
 import { nextMonth } from '@/shared/utils';
 
 const expenseSelect = {
@@ -85,18 +86,22 @@ export class ExpensesService {
       });
       if (!userCategory) throw new NotFoundError('Category not found or user does not have access');
     }
-    return this.prisma.expense.update({
-      where: { id: expenseId },
-      data: {
-        ...data,
-        date: data.date ? new Date(data.date) : undefined,
-      },
-      select: expenseSelect,
-    });
+    return this.prisma.expense
+      .update({
+        where: { id: expenseId },
+        data: {
+          ...data,
+          date: data.date ? new Date(data.date) : undefined,
+        },
+        select: expenseSelect,
+      })
+      .catch(handlePrismaError);
   }
 
   async delete(userId: string, expenseId: string) {
     await this.getById(userId, expenseId);
-    return this.prisma.expense.delete({ where: { id: expenseId }, select: expenseSelect });
+    return this.prisma.expense
+      .delete({ where: { id: expenseId }, select: expenseSelect })
+      .catch(handlePrismaError);
   }
 }

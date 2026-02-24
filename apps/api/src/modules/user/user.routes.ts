@@ -2,7 +2,6 @@ import { userSafeSchema, userUpdateSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { UserService } from '@/modules/user/user.service';
-import { paramsSchema } from '@/shared/schema';
 
 const userResponse = z.object({ user: userSafeSchema });
 const usersResponse = z.object({ users: z.array(userSafeSchema) });

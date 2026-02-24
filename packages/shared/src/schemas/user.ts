@@ -3,10 +3,10 @@ import { z } from 'zod';
 export const genderOptions = ['MALE', 'FEMALE', 'ANY'] as const;
 
 export const userSafeSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
-  currency: z.string(),
+  id: z.uuid(),
+  name: z.string().max(100),
+  email: z.string().max(254),
+  currency: z.string().max(10),
   dob: z.date().nullable(),
   gender: z.enum(genderOptions).nullable(),
 });
