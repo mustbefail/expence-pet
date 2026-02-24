@@ -27,6 +27,7 @@
     "enabled": true,
     "rules": {
       "recommended": true,
+      "nursery": { "useSortedClasses": "error" },
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "warn",
@@ -74,6 +75,11 @@
         "useSortedProperties": "on",
         "organizeImports": "on"
       }
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
   "overrides": [
