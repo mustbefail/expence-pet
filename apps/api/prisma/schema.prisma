@@ -26,6 +26,21 @@ enum AiPersonality {
   NEUTRAL
 }
 
+enum AgentGender {
+  MALE
+  FEMALE
+  NON_BINARY
+}
+
+enum AgentOutfit {
+  DEFAULT
+  CASUAL
+  FORMAL
+  SPORTY
+  FUTURISTIC
+  VINTAGE
+}
+
 model User {
   id            String        @id @default(uuid())
   email         String        @unique
@@ -40,6 +55,9 @@ model User {
   photo         String?
   dob           DateTime?
   aiPersonality AiPersonality @default(FRIENDLY)
+  agentName     String?       @map("agent_name")
+  agentGender   AgentGender   @default(FEMALE) @map("agent_gender")
+  agentOutfit   AgentOutfit   @default(DEFAULT) @map("agent_outfit")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

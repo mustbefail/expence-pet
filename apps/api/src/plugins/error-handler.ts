@@ -1,13 +1,15 @@
+import type { FastifyError } from 'fastify';
 import fp from 'fastify-plugin';
 import {
   type FastifyPluginAsyncZod,
   hasZodFastifySchemaValidationErrors,
 } from 'fastify-type-provider-zod';
-import { AppError } from '../shared/errors';
+import { AppError } from '@/shared/errors';
+
+const RATE_LIMIT_ERROR_CODE = 429;
 
 const errorHandlerPlugin: FastifyPluginAsyncZod = async (app) => {
-  app.setErrorHandler((err, request, reply) => {
-    // Zod validation errors
+  app.setErrorHandler<FastifyError | AppError>((err, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(err)) {
       return reply.code(400).send({
         error: 'VALIDATION_ERROR',
@@ -19,7 +21,6 @@ const errorHandlerPlugin: FastifyPluginAsyncZod = async (app) => {
       });
     }
 
-    // Our business errors
     if (err instanceof AppError) {
       return reply.status(err.statusCode).send({
         error: err.code,
@@ -27,7 +28,11 @@ const errorHandlerPlugin: FastifyPluginAsyncZod = async (app) => {
       });
     }
 
-    // Everything else → 500
+    if (err.statusCode === RATE_LIMIT_ERROR_CODE) {
+      err.message = 'You hit the rate limit! Slow down please!';
+      return reply.code(429).send(err);
+    }
+
     request.log.error(err);
     return reply.status(500).send({
       error: 'INTERNAL_ERROR',

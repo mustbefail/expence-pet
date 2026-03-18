@@ -16,25 +16,25 @@ export class BadRequestError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = 'Не авторизован') {
+  constructor(message = 'Unauthorized') {
     super(401, message, 'UNAUTHORIZED');
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Нет доступа') {
+  constructor(message = 'Forbidden') {
     super(403, message, 'FORBIDDEN');
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = 'Ресурс не найден') {
+  constructor(message = 'Not found') {
     super(404, message, 'NOT_FOUND');
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Конфликт') {
+  constructor(message = 'Conflict') {
     super(409, message, 'CONFLICT');
   }
 }

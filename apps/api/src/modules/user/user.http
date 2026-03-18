@@ -1,8 +1,0 @@
-###
-POST https://expense-pet.localhost/api/user/
-Content-Type: application/json
-
-{
-  "email": "lapka@lapkova.com",
-  "password": "pukalka2003"
-}

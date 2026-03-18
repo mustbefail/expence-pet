@@ -36,22 +36,6 @@ services:
       db:
         condition: service_healthy
 
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile.dev
-    container_name: expense-pet-web
-    restart: unless-stopped
-    environment:
-      VITE_API_URL: http://expense-pet.localhost/api
-    volumes:
-      - ./apps/web/src:/app/apps/web/src
-      - ./apps/web/index.html:/app/apps/web/index.html
-      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
-      - ./packages/shared/src:/app/packages/shared/src
-    depends_on:
-      - api
-
   studio:
     build:
       context: .
@@ -73,6 +57,8 @@ services:
     image: caddy:2-alpine
     container_name: expense-pet-proxy
     restart: unless-stopped
+    environment:
+      LAN_IP: ${LAN_IP:-localhost}
     ports:
       - "80:80"
       - "443:443"
@@ -82,7 +68,6 @@ services:
       - caddy_config:/config
     depends_on:
       - api
-      - web
 
 volumes:
   pgdata:

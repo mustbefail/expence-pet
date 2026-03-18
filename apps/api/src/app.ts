@@ -13,7 +13,10 @@ import {
 import { categoriesRoutes } from '@/modules/categories/categories.routes';
 import { env } from './config/env';
 import { envToLogger, swaggerOpts } from './config/plugin.config';
+import { agentRoutes } from './modules/agent/agent.routes';
+import { aiRoutes } from './modules/ai/ai.routes';
 import { authRoutes } from './modules/auth/auth.routes';
+import { budgetRoutes } from './modules/budgets/budgets.routes';
 import { expensesRoutes } from './modules/expenses/expenses.routes';
 import { healthcheckRoutes } from './modules/healthcheck/healthcheckRoutes';
 import { userRoutes } from './modules/user/user.routes';
@@ -61,7 +64,9 @@ export async function buildApp(opts?: FastifyServerOptions) {
     await api.register(userRoutes, { prefix: '/user' });
     await api.register(expensesRoutes, { prefix: '/expenses' });
     await api.register(categoriesRoutes, { prefix: '/categories' });
-    // await api.register(budgetRoutes, {prefix: '/budgets'});
+    await api.register(budgetRoutes, { prefix: '/budgets' });
+    await api.register(aiRoutes, { prefix: '/ai' });
+    await api.register(agentRoutes, { prefix: '/agent' });
   });
 
   return app;
