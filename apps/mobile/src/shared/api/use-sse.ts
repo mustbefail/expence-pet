@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { API_URL } from './get-api-url';
 
 interface UseSseOptions {
   onToken?: (token: string) => void;
@@ -12,6 +12,11 @@ export function useSse(path: string, accessToken: string | null, options: UseSse
   const [text, setText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const optionsRef = useRef(options);
+
+  useEffect(() => {
+    optionsRef.current = options;
+  });
 
   const start = useCallback(async () => {
     abortRef.current?.abort();
@@ -49,7 +54,7 @@ export function useSse(path: string, accessToken: string | null, options: UseSse
             if (parsed.token) {
               accumulated += parsed.token;
               setText(accumulated);
-              options.onToken?.(parsed.token);
+              optionsRef.current.onToken?.(parsed.token);
             }
           } catch {
             // ignore malformed SSE lines
@@ -57,15 +62,15 @@ export function useSse(path: string, accessToken: string | null, options: UseSse
         }
       }
 
-      options.onDone?.(accumulated);
+      optionsRef.current.onDone?.(accumulated);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        options.onError?.(err instanceof Error ? err : new Error(String(err)));
+        optionsRef.current.onError?.(err instanceof Error ? err : new Error(String(err)));
       }
     } finally {
       setIsLoading(false);
     }
-  }, [path, accessToken, options]);
+  }, [path, accessToken]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();

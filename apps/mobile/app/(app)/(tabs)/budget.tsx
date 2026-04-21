@@ -1,58 +1,178 @@
-import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { http } from '@/shared/api/http-client';
+import { ScrollView, Text, View } from 'react-native';
+import { useBudget } from '@/features/budgets';
+import { useMonthlySpent } from '@/features/expenses';
+import { COLORS, EmptyState, FullScreenLoader, ProgressBar, ScreenHeader } from '@/shared/ui';
 
-interface Budget {
-  id: string;
-  amount: string;
-  month: string;
-}
-
-function useBudget() {
-  return useQuery({
-    queryKey: ['budget'],
-    queryFn: () => http.get<Budget | null>('/budgets/current'),
-  });
-}
+const PREV_MONTHS = [
+  { label: 'Лютий 2026', spent: 18200, limit: 20000, points: 320, overBudget: false },
+  { label: 'Січень 2026', spent: 21500, limit: 20000, points: 80, overBudget: true },
+  { label: 'Грудень 2025', spent: 15800, limit: 18000, points: 450, overBudget: false },
+];
 
 export default function BudgetScreen() {
   const { data: budget, isLoading } = useBudget();
+  const { data: spent = 0 } = useMonthlySpent();
 
-  if (isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (isLoading) return <FullScreenLoader />;
+
+  const limit = budget ? Number(budget.amount) : 0;
+  const progress = limit > 0 ? spent / limit : 0;
+  const remaining = Math.max(0, limit - spent);
+  const percent = Math.round(progress * 100);
+
+  const monthLabel = budget
+    ? new Date(`${budget.month}-01T00:00:00`).toLocaleDateString('uk-UA', {
+        month: 'long',
+        year: 'numeric',
+      })
+    : new Date().toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
 
   return (
-    <View className="flex-1 bg-gray-50">
-      <View className="border-gray-100 border-b bg-white px-6 pt-14 pb-4">
-        <Text className="font-bold text-2xl text-gray-900">Бюджет</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: COLORS.page }}>
+      <ScreenHeader title="Бюджет" />
 
-      <View className="p-6">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 104, gap: 20 }}
+        showsVerticalScrollIndicator={false}
+      >
         {budget ? (
-          <View className="rounded-2xl bg-white p-6 shadow-sm">
-            <Text className="mb-1 text-gray-500 text-sm">Місячний ліміт</Text>
-            <Text className="font-bold text-4xl text-gray-900">
-              {Number(budget.amount).toFixed(2)} ₴
-            </Text>
-            <Text className="mt-2 text-gray-400 text-sm">
-              {new Date(budget.month).toLocaleDateString('uk-UA', {
-                year: 'numeric',
-                month: 'long',
-              })}
-            </Text>
-          </View>
+          <>
+            {/* Limit Card */}
+            <View
+              style={{
+                backgroundColor: COLORS.card,
+                borderRadius: 16,
+                padding: 20,
+                gap: 16,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 18,
+                    fontWeight: '600',
+                    color: COLORS.ink,
+                    letterSpacing: -0.3,
+                  }}
+                >
+                  {monthLabel}
+                </Text>
+                <View
+                  style={{
+                    backgroundColor: COLORS.accentSoft,
+                    borderRadius: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '500', color: COLORS.accent }}>
+                    Змінити
+                  </Text>
+                </View>
+              </View>
+
+              <ProgressBar progress={progress} />
+
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <View style={{ gap: 2 }}>
+                  <Text style={{ fontSize: 18, fontWeight: '600', color: COLORS.ink }}>
+                    {spent.toFixed(0)} ₴
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '500', color: COLORS.ink3 }}>
+                    Витрачено
+                  </Text>
+                </View>
+                <View style={{ gap: 2, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '600', color: COLORS.ink2 }}>
+                    {limit.toFixed(0)} ₴
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '500', color: COLORS.ink3 }}>Ліміт</Text>
+                </View>
+                <View style={{ gap: 2, alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '600', color: COLORS.ok }}>
+                    {remaining.toFixed(0)} ₴
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '500', color: COLORS.ink3 }}>
+                    Залишок
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                style={{
+                  backgroundColor: COLORS.accentSoft,
+                  borderRadius: 8,
+                  paddingVertical: 10,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '500', color: COLORS.accent }}>
+                  {percent}% бюджету використано
+                </Text>
+              </View>
+            </View>
+
+            {/* History */}
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: COLORS.ink }}>
+                Попередні місяці
+              </Text>
+              <View style={{ backgroundColor: COLORS.card, borderRadius: 16 }}>
+                {PREV_MONTHS.map((month, idx) => {
+                  const pointsColor = month.overBudget ? COLORS.danger : COLORS.ok;
+                  return (
+                    <View key={month.label}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          paddingHorizontal: 16,
+                          paddingVertical: 14,
+                        }}
+                      >
+                        <View style={{ gap: 2 }}>
+                          <Text style={{ fontSize: 14, fontWeight: '500', color: COLORS.ink }}>
+                            {month.label}
+                          </Text>
+                          <Text style={{ fontSize: 12, color: COLORS.ink3 }}>
+                            {month.spent.toLocaleString()} / {month.limit.toLocaleString()} ₴
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Text style={{ fontSize: 13, fontWeight: '600', color: pointsColor }}>
+                            +{month.points}
+                          </Text>
+                          <Text style={{ fontSize: 11, color: pointsColor }}>очків</Text>
+                        </View>
+                      </View>
+                      {idx < PREV_MONTHS.length - 1 && (
+                        <View
+                          style={{ height: 1, backgroundColor: COLORS.line, marginHorizontal: 16 }}
+                        />
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </>
         ) : (
-          <View className="items-center py-16">
-            <Text className="mb-3 text-4xl">💰</Text>
-            <Text className="text-base text-gray-500">Бюджет не встановлено</Text>
-          </View>
+          <EmptyState
+            emoji="💰"
+            title="Бюджет не встановлено"
+            subtitle="Зверніться до адміністратора"
+            variant="card"
+          />
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }

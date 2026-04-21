@@ -2,17 +2,10 @@ import { type RegisterInput, registerSchema } from '@expense-pet/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ApiError } from '@/shared/api/api-error';
 import { useAuth } from '@/shared/auth/auth-provider';
+import { AuthBranding, Button, COLORS, KeyboardScrollView, StyledTextInput } from '@/shared/ui';
 
 export default function RegisterScreen() {
   const { register } = useAuth();
@@ -35,80 +28,80 @@ export default function RegisterScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-white"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View className="flex-1 justify-center px-6">
-        <Text className="mb-2 font-bold text-3xl text-gray-900">Реєстрація</Text>
-        <Text className="mb-8 text-gray-500">Expense Pet</Text>
+    <KeyboardScrollView contentContainerStyle={{ flexGrow: 1, padding: 24 }}>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 32 }}>
+        <AuthBranding subtitle="Почніть відстежувати витрати" />
 
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, value, onBlur } }) => (
-            <View className="mb-4">
-              <Text className="mb-1 font-medium text-gray-700 text-sm">Email</Text>
-              <TextInput
-                className="rounded-lg border border-gray-300 px-4 py-3 text-base"
-                placeholder="you@example.com"
+        {/* Toggle */}
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: COLORS.warm,
+            borderRadius: 10,
+            padding: 4,
+          }}
+        >
+          <Link href="/(auth)/login" asChild>
+            <Pressable style={{ flex: 1, paddingVertical: 10, alignItems: 'center' }}>
+              <Text style={{ fontSize: 14, fontWeight: '500', color: COLORS.ink3 }}>Увійти</Text>
+            </Pressable>
+          </Link>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: COLORS.card,
+              borderRadius: 8,
+              paddingVertical: 10,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: COLORS.ink }}>
+              Зареєструватися
+            </Text>
+          </View>
+        </View>
+
+        {/* Form */}
+        <View style={{ gap: 16 }}>
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, value, onBlur } }) => (
+              <StyledTextInput
+                placeholder="Email"
                 autoCapitalize="none"
                 keyboardType="email-address"
+                autoComplete="email"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
               />
-              {errors.email && (
-                <Text className="mt-1 text-danger text-sm">{errors.email.message}</Text>
-              )}
-            </View>
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="password"
-          render={({ field: { onChange, value, onBlur } }) => (
-            <View className="mb-6">
-              <Text className="mb-1 font-medium text-gray-700 text-sm">Пароль</Text>
-              <TextInput
-                className="rounded-lg border border-gray-300 px-4 py-3 text-base"
-                placeholder="Мінімум 8 символів"
+            )}
+          />
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value, onBlur } }) => (
+              <StyledTextInput
+                placeholder="Пароль"
                 secureTextEntry
+                autoComplete="new-password"
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
               />
-              {errors.password && (
-                <Text className="mt-1 text-danger text-sm">{errors.password.message}</Text>
-              )}
-            </View>
+            )}
+          />
+          {errors.root && (
+            <Text style={{ color: COLORS.danger, fontSize: 13, textAlign: 'center' }}>
+              {errors.root.message}
+            </Text>
           )}
-        />
-
-        {errors.root && (
-          <Text className="mb-4 text-center text-danger text-sm">{errors.root.message}</Text>
-        )}
-
-        <Pressable
-          className="items-center rounded-lg bg-primary-600 py-4"
-          onPress={handleSubmit(onSubmit)}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text className="font-semibold text-base text-white">Зареєструватися</Text>
-          )}
-        </Pressable>
-
-        <View className="mt-6 flex-row justify-center">
-          <Text className="text-gray-500">Вже є акаунт? </Text>
-          <Link href="/(auth)/login">
-            <Text className="font-medium text-primary-600">Увійти</Text>
-          </Link>
         </View>
+
+        {/* Actions */}
+        <Button label="Зареєструватися" onPress={handleSubmit(onSubmit)} loading={isSubmitting} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardScrollView>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationMeta } from './utils';
 
 export const expenseSchema = z.object({
   id: z.string(),
@@ -29,7 +30,13 @@ export const listExpensesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+export const expensesList = z.object({
+  expenses: z.array(expenseSchema),
+  pagination: paginationMeta,
+});
+
 export type Expense = z.infer<typeof expenseSchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 export type ListExpensesQuery = z.infer<typeof listExpensesQuerySchema>;
+export type ExpensesList = z.infer<typeof expensesList>;

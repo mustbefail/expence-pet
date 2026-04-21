@@ -1,7 +1,7 @@
 import type { TokenResponse } from '@expense-pet/shared';
-import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { http, setAccessToken, setRefreshTokenFn } from '../api/http-client';
+import { secureStorage } from './secure-storage';
 
 const REFRESH_TOKEN_KEY = 'refreshToken';
 
@@ -31,19 +31,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const storeTokens = useCallback(async (tokens: TokenResponse) => {
     accessTokenRef.current = tokens.accessToken;
     setAccessToken(tokens.accessToken);
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+    await secureStorage.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
     setState({ accessToken: tokens.accessToken, isAuthenticated: true, isLoading: false });
   }, []);
 
   const clearTokens = useCallback(async () => {
     accessTokenRef.current = null;
     setAccessToken(null);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    await secureStorage.deleteItemAsync(REFRESH_TOKEN_KEY);
     setState({ accessToken: null, isAuthenticated: false, isLoading: false });
   }, []);
 
   const refresh = useCallback(async (): Promise<string> => {
-    const storedRefresh = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+    const storedRefresh = await secureStorage.getItemAsync(REFRESH_TOKEN_KEY);
     if (!storedRefresh) throw new Error('No refresh token');
     const tokens = await http.post<TokenResponse>('/auth/refresh', {
       refreshToken: storedRefresh,
