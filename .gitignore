@@ -6,9 +6,9 @@ dist/
 .turbo/
 
 # Environment
-.env
-.env.local
-.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
 
 # IDE
 .vscode/settings.json

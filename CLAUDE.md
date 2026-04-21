@@ -42,6 +42,22 @@ npm run clean        # Remove dist/, .turbo, node_modules
 - Feature-based folder organization (not by file type)
 - Detailed implementation roadmap in `docs/expense-pet-roadmap.md` (10 stages, Stage 0 = foundation CRUD + auth)
 
+## Coding Conventions
+
+- **Mapping over if/switch:** Prefer lookup objects over `if/else` chains or `switch` statements for conditional logic
+  ```ts
+  // ✗ switch
+  switch (code) {
+    case 'P2025': throw new NotFoundError();
+    case 'P2002': throw new ConflictError();
+  }
+  // ✓ map
+  const ERROR_MAP = { P2025: new NotFoundError(), P2002: new ConflictError() };
+  if (ERROR_MAP[code]) throw ERROR_MAP[code];
+  ```
+- **Prisma errors:** Use `handlePrismaError` from `@/shared/prisma-error` in `.catch()` on update/delete operations
+- **Safe select:** Never return `passwordHash` or other sensitive fields — use a `const safeSelect` object shared across service methods
+
 ## Biome Configuration Notes
 
 - `noConsole`: warn (allows `console.warn`, `console.error`, `console.info`)

@@ -16,7 +16,8 @@ declare module 'fastify' {
 const authPlugin: FastifyPluginAsync = async (app) => {
   await app.register(jwt, {
     secret: env.JWT_SECRET,
-    sign: { expiresIn: '15m' },
+    sign: { expiresIn: '15m', algorithm: 'HS256' },
+    verify: { algorithms: ['HS256'] },
   });
 
   app.decorate('authenticate', async (request: FastifyRequest) => {
@@ -24,7 +25,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       const payload = await request.jwtVerify<{ sub: string }>();
       request.userId = payload.sub;
     } catch {
-      throw new UnauthorizedError('Невалидный или истекший токен');
+      throw new UnauthorizedError('Invalid or expired token');
     }
   });
 };

@@ -1,0 +1,27 @@
+FROM node:25-alpine
+
+WORKDIR /app
+
+# Копіюємо package.json окремо для кешування шару залежностей
+COPY package.json package-lock.json turbo.json ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/shared/package.json ./packages/shared/
+
+RUN npm install
+
+# Копіюємо весь код (src монтується через volume в dev для hot reload)
+COPY packages/shared/ ./packages/shared/
+COPY apps/api/ ./apps/api/
+
+# Генеруємо Prisma client
+# DATABASE_URL потрібен тільки для завантаження prisma.config.ts,
+# реальне значення прийде з docker-compose під час запуску
+WORKDIR /app/apps/api
+ARG DATABASE_URL=postgresql://placeholder:placeholder@placeholder:5432/placeholder
+ENV DATABASE_URL=$DATABASE_URL
+RUN npx prisma generate
+
+EXPOSE 3000
+
+# Без --env-file: env vars приходять з docker-compose environment
+CMD ["node", "--watch-path=src", "--watch-path=../../packages/shared/src", "--import", "tsx", "src/server.ts"]

@@ -1,0 +1,7 @@
+POST https://expense-pet.localhost/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "mustbefail@gmail.com",
+    "password": "Solidred41"
+}

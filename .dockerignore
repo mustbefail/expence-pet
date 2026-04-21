@@ -1,0 +1,8 @@
+node_modules
+dist
+.turbo
+coverage
+.git
+.github
+apps/api/.env
+apps/web/.env.local

@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { PrismaClient } from '../../generated/prisma/client';
+import { PrismaClient } from '@/prisma/client';
 
 declare module 'fastify' {
   interface FastifyInstance {

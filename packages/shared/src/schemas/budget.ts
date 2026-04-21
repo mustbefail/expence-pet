@@ -6,3 +6,13 @@ export const setBudgetSchema = z.object({
 });
 
 export type SetBudgetInput = z.infer<typeof setBudgetSchema>;
+
+export const budgetSchema = z.object({
+  id: z.uuid(),
+  amount: z.coerce.string(), // Prisma Decimal → string (як в expenseSchema)
+  month: z.string(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export type Budget = z.infer<typeof budgetSchema>;

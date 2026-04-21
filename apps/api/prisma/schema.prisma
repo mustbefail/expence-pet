@@ -13,16 +13,59 @@ datasource db {
   provider = "postgresql"
 }
 
-model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+enum Gender {
+  MALE
+  FEMALE
+  ANY
+}
 
-  expenses     Expense[]
-  budgets      Budget[]
+enum AiPersonality {
+  SARCASTIC
+  FRIENDLY
+  STRICT
+  NEUTRAL
+}
+
+enum AgentGender {
+  MALE
+  FEMALE
+  NON_BINARY
+}
+
+enum AgentOutfit {
+  DEFAULT
+  CASUAL
+  FORMAL
+  SPORTY
+  FUTURISTIC
+  VINTAGE
+}
+
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  passwordHash  String        @map("password_hash")
+  name          String        @default("")
+  points        Int           @default(0)
+  currentStreak Int           @default(0)
+  longestStreak Int           @default(0)
+  level         Int           @default(1)
+  currency      String        @default("UAH")
+  gender        Gender?
+  photo         String?
+  dob           DateTime?
+  aiPersonality AiPersonality @default(FRIENDLY)
+  agentName     String?       @map("agent_name")
+  agentGender   AgentGender   @default(FEMALE) @map("agent_gender")
+  agentOutfit   AgentOutfit   @default(DEFAULT) @map("agent_outfit")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  expenses       Expense[]
+  budgets        Budget[]
+  aiObservations AiObservation[]
+  userCategories UserCategory[]
 
   @@map("users")
 }
@@ -30,30 +73,82 @@ model User {
 model Expense {
   id          String   @id @default(uuid())
   userId      String   @map("user_id")
-  amount      Decimal @db.Decimal(10, 2)
-  category    String
+  amount      Decimal  @db.Decimal(10, 2)
+  categoryId  Int      @map("category_id")
   description String?
   date        DateTime @db.Date
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category   @relation(fields: [categoryId], references: [id])
+  aiComments AiComment?
 
   @@index([userId, date])
-  @@index([userId, category])
+  @@index([userId, categoryId])
   @@map("expenses")
 }
 
 model Budget {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
-  amount    Decimal @db.Decimal(10, 2)
+  amount    Decimal  @db.Decimal(10, 2)
   month     String
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, month])
   @@map("budgets")
+}
+
+model Category {
+  id        Int     @id @default(autoincrement())
+  title     String
+  isDefault Boolean @default(false)
+  isBase    Boolean @default(false)
+
+  users    UserCategory[]
+  expenses Expense[]
+
+  @@map("categories")
+}
+
+model UserCategory {
+  userId     String @map("user_id")
+  categoryId Int    @map("category_id")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+  @@map("user_categories")
+}
+
+model AiComment {
+  id        String   @id @default(uuid())
+  content   String   @default("")
+  expenseId String   @unique @map("expense_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@map("ai_comments")
+}
+
+model AiObservation {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  tag             String
+  summary         String
+  weight          Float    @default(1.0)
+  lastTriggeredAt DateTime @default(now())
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tag])
+  @@index([lastTriggeredAt])
+  @@map("ai_observations")
 }
