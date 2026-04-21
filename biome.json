@@ -13,7 +13,9 @@
       "!**/generated",
       "!coverage",
       "!apps/api/prisma/migrations",
-      "!*.gen.ts"
+      "!*.gen.ts",
+      "!apps/web/.next",
+      "!apps/web/next-env.d.ts"
     ],
     "ignoreUnknown": true
   },
