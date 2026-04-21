@@ -9,7 +9,7 @@ expense-pet.localhost {
   }
 
   handle {
-    reverse_proxy host.docker.internal:3001
+    reverse_proxy web:3001
   }
 }
 

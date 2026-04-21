@@ -6,3 +6,4 @@ coverage
 .github
 apps/api/.env
 apps/web/.env.local
+.next

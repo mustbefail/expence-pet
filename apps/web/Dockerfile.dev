@@ -1,0 +1,21 @@
+FROM node:25-alpine
+
+WORKDIR /app
+
+# Package manifests only — layer is cached until deps change
+COPY package.json package-lock.json turbo.json ./
+COPY apps/web/package.json ./apps/web/
+COPY packages/shared/package.json ./packages/shared/
+
+RUN npm install
+
+# Source code (src is bind-mounted at runtime for hot reload)
+COPY packages/shared/ ./packages/shared/
+COPY apps/web/ ./apps/web/
+
+WORKDIR /app/apps/web
+
+EXPOSE 3001
+
+# --hostname 0.0.0.0 required so Caddy container can reach Next.js
+CMD ["npx", "next", "dev", "-p", "3001", "--hostname", "0.0.0.0"]
