@@ -1,6 +1,7 @@
 import {
   createExpenseSchema,
   expenseSchema,
+  expensesList,
   listExpensesQuerySchema,
   updateExpenseSchema,
 } from '@expense-pet/shared';
@@ -9,27 +10,14 @@ import { z } from 'zod';
 import { paramsSchema } from '@/shared/schema';
 import { ExpensesService } from './expenses.service';
 
-const paginationMeta = z.object({
-  page: z.number(),
-  limit: z.number(),
-  total: z.number(),
-  totalPages: z.number(),
-  hasNext: z.boolean(),
-  hasPrev: z.boolean(),
-});
-
 const expenseResponse = z.object({ expense: expenseSchema });
-const expensesListResponse = z.object({
-  expenses: z.array(expenseSchema),
-  pagination: paginationMeta,
-});
 
 export const expensesRoutes: FastifyPluginAsyncZod = async (app) => {
   const service = new ExpensesService(app.prisma);
 
   app.get(
     '/',
-    { schema: { querystring: listExpensesQuerySchema, response: { 200: expensesListResponse } } },
+    { schema: { querystring: listExpensesQuerySchema, response: { 200: expensesList } } },
     async (request) => {
       const { expenses, pagination } = await service.list(request.userId, request.query);
       app.log.info(`Retrieved ${expenses.length} expenses for user ${request.userId}`);

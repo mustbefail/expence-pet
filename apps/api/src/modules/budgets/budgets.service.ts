@@ -22,6 +22,14 @@ export class BudgetsService {
     });
   }
 
+  async getCurrent(userId: string) {
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    return this.prisma.budget.findUnique({
+      where: { userId_month: { userId, month } },
+      select: budgetSelect,
+    });
+  }
+
   async getByMonth(userId: string, month: string) {
     const budget = await this.prisma.budget.findUnique({
       where: { userId_month: { userId, month } },

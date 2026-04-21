@@ -1,4 +1,4 @@
-import { setBudgetSchema } from '@expense-pet/shared';
+import { budgetSchema, setBudgetSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { BudgetsService } from './budgets.service';
@@ -7,19 +7,22 @@ const monthParamsSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/, 'Format: YYYY-MM'),
 });
 
-const budgetSchema = z.object({
-  id: z.uuid(),
-  amount: z.string(), // Decimal serialized as string by Prisma
-  month: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
 const budgetResponse = z.object({ budget: budgetSchema });
+const budgetNullableResponse = z.object({ budget: budgetSchema.nullable() });
 const budgetsResponse = z.object({ budgets: z.array(budgetSchema) });
 
 export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
   const service = new BudgetsService(app.prisma);
+
+  // GET /budgets/current — бюджет за поточний місяць (або null)
+  app.get(
+    '/current',
+    { schema: { response: { 200: budgetNullableResponse } } },
+    async (request) => {
+      const budget = await service.getCurrent(request.userId);
+      return { budget };
+    },
+  );
 
   // GET /budgets — список всіх бюджетів
   app.get('/', { schema: { response: { 200: budgetsResponse } } }, async (request) => {

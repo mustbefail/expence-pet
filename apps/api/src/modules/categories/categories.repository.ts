@@ -1,5 +1,6 @@
 import type { CreateCategoryInput } from '@expense-pet/shared';
 import type { PrismaClient } from '@/prisma/client';
+import { handlePrismaError } from '@/shared/prisma-error';
 
 export class CategoriesRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -13,11 +14,13 @@ export class CategoriesRepository {
   }
 
   async update(categoryId: number, data: CreateCategoryInput) {
-    return this.prisma.category.update({ where: { id: categoryId }, data });
+    return this.prisma.category
+      .update({ where: { id: categoryId }, data })
+      .catch(handlePrismaError);
   }
 
   async delete(categoryId: number) {
-    return this.prisma.category.delete({ where: { id: categoryId } });
+    return this.prisma.category.delete({ where: { id: categoryId } }).catch(handlePrismaError);
   }
 
   async findUserCategory(userId: string, categoryId: number) {
@@ -29,7 +32,8 @@ export class CategoriesRepository {
 
   async getUserCategories(userId: string) {
     return this.prisma.category.findMany({
-      where: { users: { some: { userId } } },
+      where: { OR: [{ users: { some: { userId } } }, { isDefault: true }] },
+      orderBy: { id: 'asc' },
     });
   }
 

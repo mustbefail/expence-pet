@@ -13,6 +13,17 @@ expense-pet.localhost {
   }
 }
 
+http://localhost {
+  handle /api/* {
+    uri strip_prefix /api
+    reverse_proxy api:3000
+  }
+
+  handle /documentation/* {
+    reverse_proxy api:3000
+  }
+}
+
 http://{$LAN_IP:localhost} {
   handle /api/* {
     uri strip_prefix /api

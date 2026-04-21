@@ -39,7 +39,10 @@ export async function buildApp(opts?: FastifyServerOptions) {
   await app.register(cookiePlugin);
   await app.register(helmet);
   await app.register(fastifyRateLimit, { max: 100 });
-  await app.register(cors, { origin: env.CORS_ORIGIN, credentials: true });
+  await app.register(cors, {
+    origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+    credentials: true,
+  });
   await app.register(errorHandlerPlugin);
   await app.register(prismaPlugin);
   await app.register(authPlugin);
