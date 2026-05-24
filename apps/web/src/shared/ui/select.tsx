@@ -1,5 +1,5 @@
-import { clsx } from 'clsx';
 import { forwardRef } from 'react';
+import { cn } from '@/shared/utils/cn';
 
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   error?: boolean;
@@ -9,11 +9,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ error, className, ...props }, ref) => (
     <select
       ref={ref}
-      className={clsx(
-        'w-full rounded-md border bg-surface px-3 py-2 text-ink-1 text-sm',
-        'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent',
+      className={cn(
+        'h-10 w-full rounded-[var(--radius-md)] border bg-[var(--color-surface)] px-[14px] text-[var(--color-text-primary)] text-sm',
+        'transition-[border-color,box-shadow] duration-[120ms]',
+        'focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        error ? 'border-danger' : 'border-border',
+        error ? 'border-[var(--color-danger)]' : 'border-[var(--color-border-strong)]',
         className,
       )}
       {...props}

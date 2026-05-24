@@ -1,25 +1,169 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #fafafa;
+  /* Color — Light */
+  --color-bg: #fafaf7;
   --color-surface: #ffffff;
-  --color-border: #e5e7eb;
-  --color-ink-1: #111827;
-  --color-ink-2: #4b5563;
-  --color-ink-3: #9ca3af;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
-  --color-ok: #16a34a;
-  --color-warn: #d97706;
-  --color-danger: #dc2626;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --color-surface-elevated: #ffffff;
+  --color-surface-sunken: #f4f3ee;
+  --color-text-primary: #0e0e11;
+  --color-text-secondary: #5a5a66;
+  --color-text-muted: #9a9aa8;
+  --color-border: rgba(14, 14, 17, 0.07);
+  --color-border-strong: rgba(14, 14, 17, 0.12);
+  --color-accent: #6b5bff;
+  --color-accent-hover: #5847f5;
+  --color-accent-soft: #ece9ff;
+  --color-accent-fg: #2a1f8c;
+  --color-success: #22c55e;
+  --color-success-soft: #e1f7ea;
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fef3d7;
+  --color-danger: #ef4444;
+  --color-danger-soft: #fde5e5;
+  --color-streak: #ff6b35;
+  --color-streak-soft: #ffe4d9;
+
+  /* Rarity */
+  --color-rarity-common: #94a3b8;
+  --color-rarity-rare: #3b82f6;
+  --color-rarity-epic: #a855f7;
+  --color-rarity-legendary: #f59e0b;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* Shadow */
+  --shadow-1: 0 1px 2px rgba(14, 14, 17, 0.04), 0 0 0 1px rgba(14, 14, 17, 0.04);
+  --shadow-2: 0 4px 14px rgba(14, 14, 17, 0.06), 0 0 0 1px rgba(14, 14, 17, 0.04);
+  --shadow-3: 0 16px 40px rgba(14, 14, 17, 0.1), 0 0 0 1px rgba(14, 14, 17, 0.05);
+  --shadow-pet: 0 24px 60px -10px rgba(107, 91, 255, 0.32);
+
+  /* Typography */
+  --font-ui: "Onest", "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Manrope", "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-num: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Dark theme — runtime swap via [data-theme="dark"] */
+[data-theme="dark"] {
+  --color-bg: #0e0e11;
+  --color-surface: #17171c;
+  --color-surface-elevated: #1f1f26;
+  --color-surface-sunken: #131318;
+  --color-text-primary: #f5f5f2;
+  --color-text-secondary: #a8a8b3;
+  --color-text-muted: #6b6b78;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.14);
+  --color-accent: #8a7dff;
+  --color-accent-hover: #9d92ff;
+  --color-accent-soft: #2a2640;
+  --color-accent-fg: #c9c2ff;
+  --color-success: #34d070;
+  --color-success-soft: #16331f;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #3a2b0e;
+  --color-danger: #f87171;
+  --color-danger-soft: #3a1818;
+  --color-streak: #ff8050;
+  --color-streak-soft: #3a1f12;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-2: 0 4px 14px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-pet: 0 24px 60px -10px rgba(138, 125, 255, 0.4);
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* min-width:0 lets minmax(0,1fr) semantics work in nested grid/flex */
+* {
+  min-width: 0;
+}
 html,
 body {
-  font-family: var(--font-sans);
-  color: var(--color-ink-1);
+  padding: 0;
+  margin: 0;
+}
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-primary);
   background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+}
+button {
+  padding: 0;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Keyframes */
+@keyframes breath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.018);
+  }
+}
+@keyframes fadeWord {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse-once {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(107, 91, 255, 0);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility t-num {
+  font-family: var(--font-num);
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

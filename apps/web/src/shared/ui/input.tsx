@@ -1,24 +1,60 @@
-import { clsx } from 'clsx';
 import { forwardRef } from 'react';
+import { cn } from '@/shared/utils/cn';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: boolean;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ error, className, ...props }, ref) => (
-    <input
-      ref={ref}
-      className={clsx(
-        'w-full rounded-md border px-3 py-2 text-ink-1 text-sm placeholder:text-ink-3',
-        'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        error ? 'border-danger' : 'border-border',
-        className,
-      )}
-      {...props}
-    />
-  ),
+  ({ error, leadingIcon, trailingIcon, className, ...props }, ref) => {
+    if (leadingIcon || trailingIcon) {
+      return (
+        <div className="relative flex items-center">
+          {leadingIcon && (
+            <span className="pointer-events-none absolute left-3 text-[var(--color-text-muted)]">
+              {leadingIcon}
+            </span>
+          )}
+          <input
+            ref={ref}
+            className={cn(
+              'h-10 w-full rounded-[var(--radius-md)] border bg-[var(--color-surface)] text-[var(--color-text-primary)] text-sm placeholder:text-[var(--color-text-muted)]',
+              'transition-[border-color,box-shadow] duration-[120ms]',
+              'focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none',
+              'disabled:cursor-not-allowed disabled:opacity-50',
+              error ? 'border-[var(--color-danger)]' : 'border-[var(--color-border-strong)]',
+              leadingIcon ? 'pl-9' : 'pl-[14px]',
+              trailingIcon ? 'pr-9' : 'pr-[14px]',
+              className,
+            )}
+            {...props}
+          />
+          {trailingIcon && (
+            <span className="pointer-events-none absolute right-3 text-[var(--color-text-muted)]">
+              {trailingIcon}
+            </span>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <input
+        ref={ref}
+        className={cn(
+          'h-10 w-full rounded-[var(--radius-md)] border bg-[var(--color-surface)] px-[14px] text-[var(--color-text-primary)] text-sm placeholder:text-[var(--color-text-muted)]',
+          'transition-[border-color,box-shadow] duration-[120ms]',
+          'focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          error ? 'border-[var(--color-danger)]' : 'border-[var(--color-border-strong)]',
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
 );
 
 Input.displayName = 'Input';

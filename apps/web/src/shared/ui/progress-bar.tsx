@@ -1,20 +1,46 @@
-import { clsx } from 'clsx';
+import { cn } from '@/shared/utils/cn';
+
+type State = 'ok' | 'warning' | 'danger';
 
 interface ProgressBarProps {
   value: number;
   max: number;
+  state?: State;
+  big?: boolean;
   className?: string;
 }
 
-export function ProgressBar({ value, max, className }: ProgressBarProps) {
-  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-  const color = pct >= 90 ? 'bg-danger' : pct >= 70 ? 'bg-warn' : 'bg-accent';
+const stateColorMap: Record<State, string> = {
+  ok: 'bg-[var(--color-success)]',
+  warning: 'bg-[var(--color-warning)]',
+  danger: 'bg-[var(--color-danger)]',
+};
+
+function deriveState(pct: number): State {
+  if (pct >= 100) return 'danger';
+  if (pct >= 80) return 'warning';
+  return 'ok';
+}
+
+export function ProgressBar({ value, max, state, big = false, className }: ProgressBarProps) {
+  const pct = max > 0 ? (value / max) * 100 : 0;
+  const clampedPct = Math.min(pct, 100);
+  const resolvedState = state ?? deriveState(pct);
 
   return (
-    <div className={clsx('h-2 w-full rounded-full bg-border', className)}>
+    <div
+      className={cn(
+        'w-full overflow-hidden rounded-[var(--radius-full)] bg-[var(--color-surface-sunken)]',
+        big ? 'h-3' : 'h-2',
+        className,
+      )}
+    >
       <div
-        className={clsx('h-full rounded-full transition-all', color)}
-        style={{ width: `${pct}%` }}
+        className={cn(
+          'cubic-bezier(0.4,0,0.2,1) h-full rounded-[var(--radius-full)] transition-[width] duration-[600ms]',
+          stateColorMap[resolvedState],
+        )}
+        style={{ width: `${clampedPct}%` }}
         role="progressbar"
         aria-valuenow={value}
         aria-valuemin={0}

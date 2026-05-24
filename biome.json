@@ -62,7 +62,26 @@
       "style": {
         "useConst": "error",
         "noNonNullAssertion": "warn",
-        "useImportType": "warn"
+        "useImportType": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["*/features/*/components/*"],
+                "message": "Deep import заборонено — використовуй features/<x>/index.ts barrel"
+              },
+              {
+                "group": ["*/features/*/hooks/*"],
+                "message": "Deep import заборонено — використовуй features/<x>/index.ts barrel"
+              },
+              {
+                "group": ["*/features/*/utils/*"],
+                "message": "Deep import заборонено — використовуй features/<x>/index.ts barrel"
+              }
+            ]
+          }
+        }
       }
     }
   },
