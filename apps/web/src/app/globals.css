@@ -132,6 +132,10 @@ a {
     transform: scale(1.018);
   }
 }
+.breath {
+  transform-origin: center bottom;
+  animation: breath 4s ease-in-out infinite;
+}
 @keyframes fadeWord {
   from {
     opacity: 0;

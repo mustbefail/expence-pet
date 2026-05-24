@@ -1,8 +1,12 @@
+'use client';
+
+import { AIPanel } from '@/features/ai';
+import { useUiStore } from '@/shared/store/ui-store';
+
 export function AiPanelSlot() {
-  return (
-    <aside
-      aria-label="AI панель"
-      className="flex h-screen w-[360px] shrink-0 flex-col border-[var(--color-border)] border-l bg-[var(--color-bg)]"
-    />
-  );
+  const aiPanelVisible = useUiStore((s) => s.aiPanelVisible);
+
+  if (!aiPanelVisible) return null;
+
+  return <AIPanel />;
 }
