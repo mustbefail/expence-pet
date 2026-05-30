@@ -71,3 +71,26 @@ export const CATEGORY_META: Record<CategoryKey, CategoryMeta> = {
     path: 'M12 6h.01M12 12h.01M12 18h.01',
   },
 };
+
+const KEY_BY_TITLE: Record<string, CategoryKey> = {
+  Продукти: 'food',
+  'Кафе та ресторани': 'food',
+  Їжа: 'food',
+  Транспорт: 'transport',
+  Розваги: 'entertainment',
+  Подорожі: 'entertainment',
+  "Здоров'я та аптека": 'health',
+  "Здоров'я": 'health',
+  'Одяг та взуття': 'shopping',
+  Подарунки: 'shopping',
+  Шопінг: 'shopping',
+  'Комунальні послуги': 'utilities',
+  "Зв'язок та інтернет": 'utilities',
+  Комуналка: 'utilities',
+  Освіта: 'other',
+  Інше: 'other',
+};
+
+export function categoryKeyFromTitle(title: string): CategoryKey {
+  return KEY_BY_TITLE[title] ?? 'other';
+}
