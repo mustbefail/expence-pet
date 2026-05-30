@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import { env } from '@/config/env';
 import type { PrismaClient } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
@@ -31,49 +31,53 @@ const AGENT_GENDER_PRONOUNS: Record<string, string> = {
   NON_BINARY: 'нейтрального роду',
 };
 
-const OBSERVATIONS_TOOL: Anthropic.Tool = {
-  name: 'save_observations',
-  description: 'Зберегти спостереження про звички витрат користувача після написання коментаря.',
-  input_schema: {
-    type: 'object' as const,
-    properties: {
-      observations: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            tag: {
-              type: 'string',
-              description: 'Коротке ключове слово-тег (1-2 слова, наприклад: "кава", "ресторани")',
+const OBSERVATIONS_TOOL: OpenAI.Chat.Completions.ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'save_observations',
+    description: 'Зберегти спостереження про звички витрат користувача після написання коментаря.',
+    parameters: {
+      type: 'object',
+      properties: {
+        observations: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              tag: {
+                type: 'string',
+                description:
+                  'Коротке ключове слово-тег (1-2 слова, наприклад: "кава", "ресторани")',
+              },
+              summary: {
+                type: 'string',
+                description: 'Короткий опис звички (до 100 символів)',
+              },
+              action: {
+                type: 'string',
+                enum: ['create', 'update', 'ignore'],
+                description:
+                  'create — нова звичка, update — оновити існуючу, ignore — нічого не змінювати',
+              },
             },
-            summary: {
-              type: 'string',
-              description: 'Короткий опис звички (до 100 символів)',
-            },
-            action: {
-              type: 'string',
-              enum: ['create', 'update', 'ignore'],
-              description:
-                'create — нова звичка, update — оновити існуючу, ignore — нічого не змінювати',
-            },
+            required: ['tag', 'summary', 'action'],
           },
-          required: ['tag', 'summary', 'action'],
         },
       },
+      required: ['observations'],
     },
-    required: ['observations'],
   },
 };
 
 export class AiService {
-  private anthropic: Anthropic;
+  private openai: OpenAI;
   private repo: AiRepository;
 
   constructor(
     private prisma: PrismaClient,
     private log: { error: (err: unknown, msg: string) => void },
   ) {
-    this.anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    this.openai = new OpenAI({ apiKey: env.DEEPSEEK_API_KEY, baseURL: env.DEEPSEEK_BASE_URL });
     this.repo = new AiRepository(prisma);
   }
 
@@ -118,36 +122,49 @@ export class AiService {
       activeObservations,
     );
 
-    const stream = this.anthropic.messages.stream({
-      model: env.ANTHROPIC_MODEL,
+    // DeepSeek використовує OpenAI-сумісний API. tool_choice: 'auto' — модель
+    // спершу генерує текст коментаря (content за специфікацією nullable), а потім
+    // згідно з системним промптом викликає save_observations. Примусовий виклик
+    // інструменту може занулити content, тому покладаємось на 'auto' + промпт, а
+    // обробку спостережень пропускаємо, якщо інструмент не викликано.
+    const stream = this.openai.chat.completions.stream({
+      model: env.DEEPSEEK_MODEL,
       max_tokens: 500,
-      system: systemPrompt,
       tools: [OBSERVATIONS_TOOL],
-      tool_choice: { type: 'any' },
-      messages: [{ role: 'user', content: userMessage }],
+      tool_choice: 'auto',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
     });
 
     let fullComment = '';
 
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        fullComment += event.delta.text;
-        onText(event.delta.text);
-      }
+    stream.on('content', (delta) => {
+      fullComment += delta;
+      onText(delta);
+    });
+
+    const finalCompletion = await stream.finalChatCompletion();
+
+    // Зберігаємо коментар лише якщо модель повернула текст: при tool-only
+    // відповіді content може бути порожнім (за специфікацією nullable) —
+    // порожній коментар не зберігаємо.
+    if (fullComment) {
+      await this.repo.saveComment(expenseId, fullComment);
     }
 
-    const finalMessage = await stream.finalMessage();
-
-    // Зберігаємо коментар
-    await this.repo.saveComment(expenseId, fullComment);
-
     // Обробляємо спостереження у фоні
-    const toolBlock = finalMessage.content.find((b) => b.type === 'tool_use');
-    if (toolBlock?.type === 'tool_use') {
-      const input = toolBlock.input as { observations: ObservationInput[] };
-      this.processObservations(userId, input.observations, matchedObservations).catch((err) =>
-        this.log.error(err, 'Failed to process AI observations'),
-      );
+    const toolCall = finalCompletion.choices[0]?.message.tool_calls?.find(
+      (tc) => tc.type === 'function' && tc.function.name === 'save_observations',
+    );
+    if (toolCall?.type === 'function') {
+      const observations = this.parseObservations(toolCall.function.arguments);
+      if (observations) {
+        this.processObservations(userId, observations, matchedObservations).catch((err) =>
+          this.log.error(err, 'Failed to process AI observations'),
+        );
+      }
     }
   }
 
@@ -265,6 +282,18 @@ export class AiService {
       if (!alreadyProcessed) {
         await this.repo.upsertObservation(userId, matched.tag, '', 'create');
       }
+    }
+  }
+
+  // Аргументи tool call приходять рядком JSON; модель може згенерувати невалідний
+  // JSON (попередження в доках DeepSeek), тому парсимо захищено.
+  private parseObservations(rawArguments: string): ObservationInput[] | null {
+    try {
+      const parsed = JSON.parse(rawArguments) as { observations?: ObservationInput[] };
+      return Array.isArray(parsed.observations) ? parsed.observations : null;
+    } catch (err) {
+      this.log.error(err, 'Failed to parse AI tool arguments');
+      return null;
     }
   }
 }
