@@ -52,7 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/agent/observations',
         label: 'Спостереження',
         icon: IconEye,
-        enabled: false,
+        enabled: true,
       },
       {
         id: 'reflections',
