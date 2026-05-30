@@ -1,0 +1,1 @@
+export const MONTH_EXPENSES_LIMIT = 100;
