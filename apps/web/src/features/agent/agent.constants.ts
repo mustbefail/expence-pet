@@ -10,6 +10,8 @@ export const PERSONALITY_LABELS: Record<Personality, string> = {
   FRIENDLY: 'Дружній',
   STRICT: 'Суворий',
   NEUTRAL: 'Нейтральний',
+  BITTER: 'Їдка',
+  UNHINGED: 'Без цензури (18+)',
 };
 
 export const GENDER_LABELS: Record<Gender, string> = {

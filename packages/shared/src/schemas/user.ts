@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 export const genderOptions = ['MALE', 'FEMALE', 'ANY'] as const;
-export const aiPersonalityOptions = ['SARCASTIC', 'FRIENDLY', 'STRICT', 'NEUTRAL'] as const;
+export const aiPersonalityOptions = [
+  'SARCASTIC',
+  'FRIENDLY',
+  'STRICT',
+  'NEUTRAL',
+  'BITTER',
+  'UNHINGED',
+] as const;
 export const agentGenderOptions = ['MALE', 'FEMALE', 'NON_BINARY'] as const;
 export const agentOutfitOptions = [
   'DEFAULT',

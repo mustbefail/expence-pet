@@ -24,6 +24,8 @@ enum AiPersonality {
   FRIENDLY
   STRICT
   NEUTRAL
+  BITTER
+  UNHINGED
 }
 
 enum AgentGender {
