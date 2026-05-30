@@ -1,0 +1,136 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1780134104112,
+  "projectRoot": "/home/codelance/projects/expence-pet/apps/api",
+  "techStack": {
+    "languages": [
+      {
+        "name": "JavaScript/TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": ["package.json"]
+      },
+      {
+        "name": "TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": ["tsconfig.json"]
+      }
+    ],
+    "frameworks": [
+      {
+        "name": "fastify",
+        "version": "5.8.5",
+        "category": "backend"
+      },
+      {
+        "name": "vitest",
+        "version": "4.1.7",
+        "category": "testing"
+      }
+    ],
+    "packageManager": "npm",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": "npm run build",
+    "testCommand": "npm test",
+    "lintCommand": null,
+    "devCommand": "npm run dev",
+    "scripts": {
+      "dev": "tsx watch --env-file=.env src/server.ts",
+      "build": "tsc",
+      "start": "node dist/server.js",
+      "test": "vitest run",
+      "test:watch": "vitest",
+      "typecheck": "tsc --noEmit",
+      "clean": "rm -rf dist",
+      "db:migrate": "prisma migrate dev",
+      "db:push": "prisma db push",
+      "db:seed": "tsx --env-file=.env prisma/seed.ts",
+      "db:studio": "prisma studio",
+      "gen:module": "tsx scripts/gen-module.ts"
+    }
+  },
+  "conventions": {
+    "namingStyle": "camelCase",
+    "importStyle": "ES modules",
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": ["scripts", "src"],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "generated": {
+      "path": "generated",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1780134104102,
+      "keyFiles": []
+    },
+    "prisma": {
+      "path": "prisma",
+      "purpose": null,
+      "fileCount": 2,
+      "lastAccessed": 1780134104103,
+      "keyFiles": ["schema.prisma", "seed.ts"]
+    },
+    "scripts": {
+      "path": "scripts",
+      "purpose": "Build/utility scripts",
+      "fileCount": 1,
+      "lastAccessed": 1780134104107,
+      "keyFiles": ["gen-module.ts"]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 3,
+      "lastAccessed": 1780134104108,
+      "keyFiles": ["app.test.ts", "app.ts", "server.ts"]
+    },
+    "prisma/migrations": {
+      "path": "prisma/migrations",
+      "purpose": "Database migrations",
+      "fileCount": 1,
+      "lastAccessed": 1780134104110,
+      "keyFiles": ["migration_lock.toml"]
+    },
+    "src/config": {
+      "path": "src/config",
+      "purpose": "Configuration files",
+      "fileCount": 2,
+      "lastAccessed": 1780134104110,
+      "keyFiles": ["env.ts", "plugin.config.ts"]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src/modules/ai/ai.service.ts",
+      "accessCount": 3,
+      "lastAccessed": 1780137150278,
+      "type": "file"
+    },
+    {
+      "path": "package.json",
+      "accessCount": 2,
+      "lastAccessed": 1780136591628,
+      "type": "file"
+    },
+    {
+      "path": "src/config/env.ts",
+      "accessCount": 1,
+      "lastAccessed": 1780137183946,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

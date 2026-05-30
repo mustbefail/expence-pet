@@ -1,0 +1,103 @@
+{
+  "updatedAt": "2026-05-30T10:13:48.785Z",
+  "missions": [
+    {
+      "id": "session:e1ac67c7-9891-475d-beba-cbd31767b2c8:none",
+      "source": "session",
+      "name": "none",
+      "objective": "Session mission",
+      "createdAt": "2026-05-30T09:44:15.217Z",
+      "updatedAt": "2026-05-30T10:13:48.785Z",
+      "status": "done",
+      "workerCount": 2,
+      "taskCounts": {
+        "total": 2,
+        "pending": 0,
+        "blocked": 0,
+        "inProgress": 0,
+        "completed": 2,
+        "failed": 0
+      },
+      "agents": [
+        {
+          "name": "architect:abd1351",
+          "role": "architect",
+          "ownership": "abd13519ef441c23d",
+          "status": "done",
+          "currentStep": null,
+          "latestUpdate": "completed",
+          "completedSummary": null,
+          "updatedAt": "2026-05-30T10:13:48.785Z"
+        },
+        {
+          "name": "critic:a9acecb",
+          "role": "critic",
+          "ownership": "a9acecb6ffd8f382f",
+          "status": "done",
+          "currentStep": null,
+          "latestUpdate": "completed",
+          "completedSummary": null,
+          "updatedAt": "2026-05-30T10:11:27.900Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": "session-start:a9acecb6ffd8f382f:2026-05-30T09:55:55.522Z",
+          "at": "2026-05-30T09:55:55.522Z",
+          "kind": "update",
+          "agent": "critic:a9acecb",
+          "detail": "started critic:a9acecb",
+          "sourceKey": "session-start:a9acecb6ffd8f382f"
+        },
+        {
+          "id": "session-stop:a9acecb6ffd8f382f:2026-05-30T10:05:25.782Z",
+          "at": "2026-05-30T10:05:25.782Z",
+          "kind": "completion",
+          "agent": "critic:a9acecb",
+          "detail": "completed",
+          "sourceKey": "session-stop:a9acecb6ffd8f382f"
+        },
+        {
+          "id": "session-start:a9acecb6ffd8f382f:2026-05-30T10:09:15.210Z",
+          "at": "2026-05-30T10:09:15.210Z",
+          "kind": "update",
+          "agent": "critic:a9acecb",
+          "detail": "started critic:a9acecb",
+          "sourceKey": "session-start:a9acecb6ffd8f382f"
+        },
+        {
+          "id": "session-stop:aacaa2f40d347c75c:2026-05-30T10:09:36.685Z",
+          "at": "2026-05-30T10:09:36.685Z",
+          "kind": "completion",
+          "agent": "architect:abd1351",
+          "detail": "completed",
+          "sourceKey": "session-stop:aacaa2f40d347c75c"
+        },
+        {
+          "id": "session-stop:a7afaf7487eee62ee:2026-05-30T10:11:04.803Z",
+          "at": "2026-05-30T10:11:04.803Z",
+          "kind": "completion",
+          "agent": "architect:abd1351",
+          "detail": "completed",
+          "sourceKey": "session-stop:a7afaf7487eee62ee"
+        },
+        {
+          "id": "session-stop:a9acecb6ffd8f382f:2026-05-30T10:11:27.900Z",
+          "at": "2026-05-30T10:11:27.900Z",
+          "kind": "completion",
+          "agent": "critic:a9acecb",
+          "detail": "completed",
+          "sourceKey": "session-stop:a9acecb6ffd8f382f"
+        },
+        {
+          "id": "session-stop:a917a8df4ec6bca11:2026-05-30T10:13:48.785Z",
+          "at": "2026-05-30T10:13:48.785Z",
+          "kind": "completion",
+          "agent": "architect:abd1351",
+          "detail": "completed",
+          "sourceKey": "session-stop:a917a8df4ec6bca11"
+        }
+      ]
+    }
+  ]
+}

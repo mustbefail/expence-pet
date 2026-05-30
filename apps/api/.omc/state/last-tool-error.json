@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"echo \\\"---installed prisma pkg versions---\\\"; node -p \\\"require('./node_modules/prisma/package.json').version\\\" 2>/dev/null || echo \\\"prisma not installed locally\\\"; node -p \\\"require('./n...",
+  "error": "Exit code 2\n---installed prisma pkg versions---\nprisma not installed locally\nclient not installed\nadapter not installed\n---seed deleteMany---\nrg: regex parse error:\n    (?:deleteMany|isDefault|upsert|createMany|create()\n    ^\nerror: unclosed group\n0 matches for 'deleteMany\\|isDefault\\|upsert\\|createMany\\|create('",
+  "timestamp": "2026-05-30T08:33:26.071Z",
+  "retry_count": 1
+}

@@ -30,3 +30,6 @@ apps/api/prisma/*.db
 # Playwright
 playwright-report/
 test-results/
+
+#misc
+**/refs

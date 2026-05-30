@@ -1,0 +1,52 @@
+<!-- Parent: ../AGENTS.md -->
+<!-- Generated: 2026-05-30 | Updated: 2026-05-30 -->
+
+# src/modules/ai
+
+## Purpose
+AI assistant domain. Generates contextual comments on individual expenses using Anthropic Claude via SSE streaming, and maintains a persistent observation graph of user spending habits. Each comment generation call also invokes a Claude tool (`save_observations`) that returns structured observations; these are upserted with exponential-weight decay so that stale habits naturally become dormant over time. The module covers three layers: routes (SSE streaming + REST), service (Claude API orchestration + observation processing), and repository (Prisma queries for observations and comments).
+
+## Key Files
+| File | Description |
+|------|-------------|
+| `ai.routes.ts` | Three endpoints: `GET /ai/expenses/:id/stream` (SSE streaming comment), `GET /ai/expenses/:id/comment` (cached comment), `GET /ai/observations` (active observations), `POST /ai/observations/decay` (trigger weight decay) |
+| `ai.service.ts` | `AiService` — builds system/user prompts personalised to the user's agent config, calls `anthropic.messages.stream()`, emits text deltas via callback, processes `save_observations` tool blocks asynchronously |
+| `ai.repository.ts` | `AiRepository` — Prisma queries for `AiObservation` (find by tags, upsert, decay all weights) and `AiComment` (save, find by expense) |
+
+## For AI Agents
+
+### Working In This Directory
+- **SSE route**: `GET /ai/expenses/:id/stream` uses `reply.raw` directly (bypasses Fastify serialisation). The route schema sets `hide: true` because SSE is incompatible with Zod response serialisation. Write to `reply.raw` with `data: ...\n\n` format; always end with `data: [DONE]\n\n` and call `reply.raw.end()`.
+- **Anthropic SDK**: `AiService` instantiates `new Anthropic()` internally. The model is read from `env.ANTHROPIC_MODEL`. The stream call uses `tool_choice: { type: 'any' }` to force the `save_observations` tool to always fire alongside the text comment.
+- **Observation weight model**: each `AiObservation` row has a `weight` float. Weights are boosted on each trigger (upsert action `'create'` increments, `'update'` increments by less) and decay exponentially via `decayAllWeights()` using `DECAY_K = 0.05`. Observations with `weight <= DORMANT_THRESHOLD (0.05)` are excluded from active context.
+- **Tag extraction**: tags are derived from `categoryTitle` + first 3 words of `description` in `AiService.extractTags()`. Observations are matched against these tags before the Claude call so relevant history is included in the prompt.
+- **Async observation processing**: `processObservations()` is fired in the background after the stream ends (`.catch(err => log.error(...))`). Errors do not fail the SSE response.
+- `request.userId` is injected by the parent scoped router's `app.authenticate` preHandler.
+- Shared Zod schemas `aiCommentSchema` and `aiObservationSchema` come from `@expense-pet/shared`.
+
+### Testing Requirements
+- No `__tests__/` directory exists in this module at time of generation.
+- Unit test targets: `AiRepository` methods (mock PrismaClient), `AiService.extractTags()`, `AiService.buildSystemPrompt()`, `AiService.buildUserMessage()`.
+- Integration tests for the SSE endpoint require a streaming-capable HTTP client (e.g. `undici` `fetch` with `ReadableStream`).
+- The `decayAllWeights` endpoint (`POST /ai/observations/decay`) is a good candidate for a simple integration test without mocking the Anthropic SDK.
+
+### Common Patterns
+- `AiService` constructor receives `(prisma: PrismaClient, log: FastifyBaseLogger)` — the logger is used to report background processing errors.
+- `AiRepository` constructor receives only `(prisma: PrismaClient)`.
+- Observation upsert logic: if the tag already exists in `existingMatched`, use `'update'`; otherwise use the action from the tool response (`'create'` or `'ignore'`).
+- System prompt is built from the user's `aiPersonality` enum and `agentGender` (pronoun selection), followed by fixed instructions to respond only in Ukrainian and to keep comments to 1-2 sentences.
+
+## Dependencies
+
+### Internal
+- `@/shared/errors` — `NotFoundError`
+- `@/shared/schema` — `paramsSchema`
+- `@/config/env` — `env.ANTHROPIC_MODEL`, `env.ANTHROPIC_API_KEY`
+
+### External
+- `@anthropic-ai/sdk` ^0.80.0 — Claude streaming API (`anthropic.messages.stream()`)
+- `@expense-pet/shared` — `aiCommentSchema`, `aiObservationSchema`
+- `fastify-type-provider-zod` — `FastifyPluginAsyncZod`
+- `zod` — inline response schemas
+
+<!-- MANUAL: Manually added notes below this line are preserved on regeneration -->
