@@ -1,40 +1,41 @@
 'use client';
 
-import { type CreateExpenseInput, createExpenseSchema } from '@expense-pet/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { CreateExpenseInput, Expense } from '@expense-pet/shared';
 import { useRouter } from 'next/navigation';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { useAIStream } from '@/features/ai';
+import { useCurrentBudget } from '@/features/budgets/api';
 import { useCategories } from '@/features/categories/api';
+import { ExpenseForm } from '@/features/expenses';
 import { useCreateExpense } from '@/features/expenses/api';
 import { ApiError } from '@/shared/api/api-error';
-import { Button, Card, FormField, Input, PageHeader, Select, Spinner } from '@/shared/ui';
+import { formatUAH } from '@/shared/format';
+import { Button, Card, PageHeader, Spinner } from '@/shared/ui';
 
-function toDateString(d: Date) {
+function toDateString(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export default function NewExpensePage() {
   const router = useRouter();
   const { data: categories, isLoading: loadingCats } = useCategories();
+  const { data: budget } = useCurrentBudget();
   const createExpense = useCreateExpense();
+  const [created, setCreated] = useState<Expense | null>(null);
+  const [rootError, setRootError] = useState<string>();
+  const stream = useAIStream(created?.id ?? '');
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<CreateExpenseInput>({
-    resolver: zodResolver(createExpenseSchema),
-    defaultValues: { date: toDateString(new Date()), amount: 0 },
-  });
+  useEffect(() => {
+    if (created?.id) stream.start();
+  }, [created?.id, stream.start]);
 
   const onSubmit = async (data: CreateExpenseInput) => {
+    setRootError(undefined);
     try {
-      await createExpense.mutateAsync(data);
-      router.push('/expenses');
+      const expense = await createExpense.mutateAsync(data);
+      setCreated(expense);
     } catch (err) {
-      setError('root', { message: err instanceof ApiError ? err.message : 'Failed to save' });
+      setRootError(err instanceof ApiError ? err.message : 'Не вдалося зберегти витрату');
     }
   };
 
@@ -46,72 +47,63 @@ export default function NewExpensePage() {
     );
   }
 
+  if (created) {
+    return (
+      <div className="max-w-lg space-y-4">
+        <PageHeader title="Витрату додано" />
+        <Card className="space-y-1">
+          <p className="text-text-muted text-xs uppercase tracking-wide">
+            {created.category.title}
+          </p>
+          <p className="font-semibold text-2xl text-text-primary tabular-nums">
+            {formatUAH(-Number(created.amount))}
+          </p>
+        </Card>
+        <Card>
+          <p className="mb-2 font-medium text-sm text-text-secondary">🐾 Кіт коментує</p>
+          {stream.error ? (
+            <p className="text-sm text-text-muted">
+              Кіт зараз мовчить. Коментар можна переглянути на сторінці витрати.
+            </p>
+          ) : stream.isStreaming && !stream.text ? (
+            <Spinner size="sm" />
+          ) : (
+            <p className="text-sm text-text-primary leading-relaxed">{stream.text}</p>
+          )}
+        </Card>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => {
+              stream.reset();
+              setCreated(null);
+            }}
+          >
+            Додати ще
+          </Button>
+          <Button className="flex-1" onClick={() => router.push('/expenses')}>
+            До витрат
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-lg">
-      <PageHeader title="New expense" back={() => router.back()} />
+      <PageHeader title="Нова витрата" back={() => router.back()} />
       <Card>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <FormField label="Amount" error={errors.amount?.message} required>
-            <Input
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="0.00"
-              error={!!errors.amount}
-              {...register('amount', { valueAsNumber: true })}
-            />
-          </FormField>
-
-          <FormField label="Category" error={errors.categoryId?.message} required>
-            <Controller
-              control={control}
-              name="categoryId"
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  value={field.value ?? ''}
-                  onChange={(e) => field.onChange(Number(e.target.value))}
-                  error={!!errors.categoryId}
-                >
-                  <option value="">Select category</option>
-                  {categories?.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.title}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            />
-          </FormField>
-
-          <FormField label="Date" error={errors.date?.message} required>
-            <Input type="date" error={!!errors.date} {...register('date')} />
-          </FormField>
-
-          <FormField label="Description" error={errors.description?.message}>
-            <Input
-              placeholder="Optional note"
-              error={!!errors.description}
-              {...register('description')}
-            />
-          </FormField>
-
-          {errors.root && <p className="text-danger text-sm">{errors.root.message}</p>}
-
-          <div className="flex gap-3 pt-2">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => router.back()}
-              className="flex-1"
-            >
-              Cancel
-            </Button>
-            <Button type="submit" loading={isSubmitting} className="flex-1">
-              Save
-            </Button>
-          </div>
-        </form>
+        <ExpenseForm
+          categories={categories ?? []}
+          defaultValues={{ date: toDateString(new Date()) }}
+          budgetLimit={budget ? Number(budget.amount) : undefined}
+          submitLabel="Зберегти"
+          submitting={createExpense.isPending}
+          rootError={rootError}
+          onSubmit={onSubmit}
+          onCancel={() => router.back()}
+        />
       </Card>
     </div>
   );
