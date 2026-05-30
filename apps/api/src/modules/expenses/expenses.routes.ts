@@ -8,12 +8,14 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { paramsSchema } from '@/shared/schema';
+import { ExpensesRepository } from './expenses.repository';
 import { ExpensesService } from './expenses.service';
 
 const expenseResponse = z.object({ expense: expenseSchema });
 
 export const expensesRoutes: FastifyPluginAsyncZod = async (app) => {
-  const service = new ExpensesService(app.prisma);
+  const repository = new ExpensesRepository(app.prisma);
+  const service = new ExpensesService(repository);
 
   app.get(
     '/',

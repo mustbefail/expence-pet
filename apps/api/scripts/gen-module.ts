@@ -33,13 +33,37 @@ if (existsSync(modulesDir)) {
 
 mkdirSync(testsDir, { recursive: true });
 
+const repositoryContent = `import type { PrismaClient } from '@/prisma/client';
+
+export class ${pascal}Repository {
+  constructor(private prisma: PrismaClient) {}
+
+  async findAll() {
+    return this.prisma.$transaction([]);
+  }
+}
+`;
+
+const serviceContent = `import type { ${pascal}Repository } from './${name}.repository';
+
+export class ${pascal}Service {
+  constructor(private repository: ${pascal}Repository) {}
+
+  async getAll() {
+    return this.repository.findAll();
+  }
+}
+`;
+
 const routesContent = `import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { ${pascal}Repository } from './${name}.repository';
 import { ${pascal}Service } from './${name}.service';
 
 export const ${camel}Routes: FastifyPluginAsyncZod = async (app) => {
-  const service = new ${pascal}Service(app.prisma);
+  const repository = new ${pascal}Repository(app.prisma);
+  const service = new ${pascal}Service(repository);
 
-  app.get('/all', async () => ({}));
+  app.get('/all', async () => service.getAll());
   app.get('/:id', async () => ({}));
   app.post('/', async () => ({}));
   app.put('/:id', async () => ({}));
@@ -47,47 +71,41 @@ export const ${camel}Routes: FastifyPluginAsyncZod = async (app) => {
 };
 `;
 
-const serviceContent = `import type { PrismaClient } from '@prisma/client';
-
-export class ${pascal}Service {
-  constructor(private prisma: PrismaClient) {}
-
-  create() {}
-
-  update() {}
-
-  delete() {}
-
-  getAll() {}
-
-  getById() {}
-}
-`;
-
-const testContent = `import { beforeEach, describe, it } from 'vitest';
-import type { PrismaClient } from '@prisma/client';
+const testContent = `import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ${pascal}Repository } from '../${name}.repository';
 import { ${pascal}Service } from '../${name}.service';
 
-const mockPrisma = {} as unknown as PrismaClient;
+const mockFindAll = vi.fn();
+const mockRepository = { findAll: mockFindAll } as unknown as ${pascal}Repository;
 
 describe('${pascal}Service', () => {
   let service: ${pascal}Service;
 
   beforeEach(() => {
-    service = new ${pascal}Service(mockPrisma);
+    vi.clearAllMocks();
+    service = new ${pascal}Service(mockRepository);
   });
 
   describe('getAll', () => {
-    it('', () => {});
+    it('delegates to the repository', async () => {
+      mockFindAll.mockResolvedValue([]);
+
+      const result = await service.getAll();
+
+      expect(mockFindAll).toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
   });
 });
 `;
 
-writeFileSync(join(modulesDir, `${name}.routes.ts`), routesContent);
+writeFileSync(join(modulesDir, `${name}.repository.ts`), repositoryContent);
 writeFileSync(join(modulesDir, `${name}.service.ts`), serviceContent);
+writeFileSync(join(modulesDir, `${name}.routes.ts`), routesContent);
 writeFileSync(join(testsDir, `${name}.service.test.ts`), testContent);
 
 console.info(`Module "${name}" created:`);
+console.info(`  src/modules/${name}/${name}.repository.ts`);
 console.info(`  src/modules/${name}/${name}.routes.ts`);
 console.info(`  src/modules/${name}/${name}.service.ts`);
 console.info(`  src/modules/${name}/__tests__/${name}.service.test.ts`);

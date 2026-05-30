@@ -1,63 +1,32 @@
 import type { SetBudgetInput } from '@expense-pet/shared';
-import type { PrismaClient } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
-import { handlePrismaError } from '@/shared/prisma-error';
-
-const budgetSelect = {
-  id: true,
-  amount: true,
-  month: true,
-  createdAt: true,
-  updatedAt: true,
-};
+import type { BudgetsRepository } from './budgets.repository';
 
 export class BudgetsService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private repository: BudgetsRepository) {}
 
   async list(userId: string) {
-    return this.prisma.budget.findMany({
-      where: { userId },
-      select: budgetSelect,
-      orderBy: { month: 'desc' },
-    });
+    return this.repository.list(userId);
   }
 
   async getCurrent(userId: string) {
-    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
-    return this.prisma.budget.findUnique({
-      where: { userId_month: { userId, month } },
-      select: budgetSelect,
-    });
+    const month = new Date().toISOString().slice(0, 7);
+    return this.repository.findByUserMonth(userId, month);
   }
 
   async getByMonth(userId: string, month: string) {
-    const budget = await this.prisma.budget.findUnique({
-      where: { userId_month: { userId, month } },
-      select: budgetSelect,
-    });
+    const budget = await this.repository.findByUserMonth(userId, month);
     if (!budget) throw new NotFoundError(`Budget for ${month} not found`);
     return budget;
   }
 
   async set(userId: string, data: SetBudgetInput) {
-    return this.prisma.budget
-      .upsert({
-        where: { userId_month: { userId, month: data.month } },
-        create: { userId, amount: data.amount, month: data.month },
-        update: { amount: data.amount },
-        select: budgetSelect,
-      })
-      .catch(handlePrismaError);
+    return this.repository.upsert(userId, data);
   }
 
   async delete(userId: string, month: string) {
-    const budget = await this.prisma.budget.findUnique({
-      where: { userId_month: { userId, month } },
-      select: budgetSelect,
-    });
+    const budget = await this.repository.findByUserMonth(userId, month);
     if (!budget) throw new NotFoundError(`Budget for ${month} not found`);
-    return this.prisma.budget
-      .delete({ where: { userId_month: { userId, month } }, select: budgetSelect })
-      .catch(handlePrismaError);
+    return this.repository.delete(userId, month);
   }
 }

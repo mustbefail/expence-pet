@@ -1,6 +1,7 @@
 import { budgetSchema, setBudgetSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { BudgetsRepository } from './budgets.repository';
 import { BudgetsService } from './budgets.service';
 
 const monthParamsSchema = z.object({
@@ -12,9 +13,9 @@ const budgetNullableResponse = z.object({ budget: budgetSchema.nullable() });
 const budgetsResponse = z.object({ budgets: z.array(budgetSchema) });
 
 export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
-  const service = new BudgetsService(app.prisma);
+  const repository = new BudgetsRepository(app.prisma);
+  const service = new BudgetsService(repository);
 
-  // GET /budgets/current — бюджет за поточний місяць (або null)
   app.get(
     '/current',
     { schema: { response: { 200: budgetNullableResponse } } },
@@ -24,13 +25,11 @@ export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  // GET /budgets — список всіх бюджетів
   app.get('/', { schema: { response: { 200: budgetsResponse } } }, async (request) => {
     const budgets = await service.list(request.userId);
     return { budgets };
   });
 
-  // GET /budgets/:month — бюджет за місяць (YYYY-MM)
   app.get(
     '/:month',
     { schema: { params: monthParamsSchema, response: { 200: budgetResponse } } },
@@ -40,7 +39,6 @@ export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  // PUT /budgets — встановити або оновити бюджет (upsert за month)
   app.put(
     '/',
     { schema: { body: setBudgetSchema, response: { 200: budgetResponse } } },
@@ -50,7 +48,6 @@ export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
-  // DELETE /budgets/:month — видалити бюджет
   app.delete(
     '/:month',
     { schema: { params: monthParamsSchema, response: { 200: budgetResponse } } },
