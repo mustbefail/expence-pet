@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
+import { env } from '@/config/env';
 import { PrismaClient } from '@/prisma/client';
 
 declare module 'fastify' {
@@ -9,14 +10,8 @@ declare module 'fastify' {
   }
 }
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new TypeError('DATABASE_URL must be defined in .env');
-}
-
-const adapter = new PrismaPg({ connectionString });
-
 const prismaPlugin: FastifyPluginAsync = async (app) => {
+  const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
   const prisma = new PrismaClient({
     adapter,
     log: app.log.level === 'debug' ? ['query', 'info', 'warn', 'error'] : ['error'],

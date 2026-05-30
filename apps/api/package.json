@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
+    "build": "tsc --noEmit",
+    "start": "tsx src/server.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
@@ -14,7 +14,8 @@
     "db:push": "prisma db push",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:studio": "prisma studio",
-    "gen:module": "tsx scripts/gen-module.ts"
+    "gen:module": "tsx scripts/gen-module.ts",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@expense-pet/shared": "*",
