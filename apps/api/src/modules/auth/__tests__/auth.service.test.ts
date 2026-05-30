@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '@/prisma/client';
+import type { UserRepository } from '@/modules/user/user.repository';
 import { UnauthorizedError } from '@/shared/errors';
 import { AuthService } from '../auth.service';
 
@@ -18,34 +18,25 @@ vi.mock('argon2', () => ({
   },
 }));
 
-const mockFindUnique = vi.fn();
+const mockFindByEmailForAuth = vi.fn();
 
-const mockPrisma = {
-  user: {
-    findUnique: mockFindUnique,
-  },
-} as unknown as PrismaClient;
+const mockRepository = {
+  findByEmailForAuth: mockFindByEmailForAuth,
+} as unknown as UserRepository;
 
-const mockUser = {
-  id: 'user-123',
-  email: 'test@example.com',
-  passwordHash: 'hashed_password',
-  name: '',
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
+const mockUser = { id: 'user-123', passwordHash: 'hashed_password' };
 
 describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new AuthService(mockPrisma);
+    service = new AuthService(mockRepository);
   });
 
   describe('login', () => {
     it('return tokens with valid credentials', async () => {
-      mockFindUnique.mockResolvedValue(mockUser);
+      mockFindByEmailForAuth.mockResolvedValue(mockUser);
 
       const result = await service.login('test@example.com', 'password123');
 
@@ -54,7 +45,7 @@ describe('AuthService', () => {
     });
 
     it('throws UnauthorizedError if user not found', async () => {
-      mockFindUnique.mockResolvedValue(null);
+      mockFindByEmailForAuth.mockResolvedValue(null);
 
       await expect(service.login('unknown@example.com', 'password123')).rejects.toThrow(
         UnauthorizedError,
@@ -62,7 +53,7 @@ describe('AuthService', () => {
     });
 
     it('throws UnauthorizedError if password is invalid', async () => {
-      mockFindUnique.mockResolvedValue(mockUser);
+      mockFindByEmailForAuth.mockResolvedValue(mockUser);
       vi.mocked(argon2.verify).mockResolvedValue(false);
 
       await expect(service.login('test@example.com', 'wrong_password')).rejects.toThrow(

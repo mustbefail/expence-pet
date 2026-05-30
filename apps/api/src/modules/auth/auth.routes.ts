@@ -1,6 +1,6 @@
 import { loginSchema, registerSchema, tokenResponseSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
+import { UserRepository } from '@/modules/user/user.repository';
 import { UserService } from '@/modules/user/user.service';
 import { UnauthorizedError } from '@/shared/errors';
 import { AuthService } from './auth.service';
@@ -12,11 +12,6 @@ const loginOpts = {
 };
 const registerOpts = {
   schema: { body: registerSchema, response: { 201: tokenResponseSchema } },
-  ...rateLimitOpts,
-};
-const refreshBodySchema = z.object({ refreshToken: z.string().optional() });
-const refreshOpts = {
-  schema: { body: refreshBodySchema, response: { 200: tokenResponseSchema } },
   ...rateLimitOpts,
 };
 
@@ -31,8 +26,9 @@ const cookieConfig = {
 const removeCookieConfig = { path: '/api/auth' } as const;
 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
-  const authService = new AuthService(app.prisma);
-  const userService = new UserService(app.prisma);
+  const userRepository = new UserRepository(app.prisma);
+  const authService = new AuthService(userRepository);
+  const userService = new UserService(userRepository);
 
   app.post('/register', registerOpts, async (request, reply) => {
     const { email, password } = request.body;
@@ -50,8 +46,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     return { accessToken, refreshToken };
   });
 
-  app.post('/refresh', refreshOpts, async (request, reply) => {
-    const refreshToken = request.cookies.refreshToken ?? request.body?.refreshToken;
+  app.post('/refresh', async (request, reply) => {
+    const refreshToken = request.cookies.refreshToken;
     if (!refreshToken) throw new UnauthorizedError('Missing refresh token');
     const { accessToken, refreshToken: newRefreshToken } = await authService.refresh(refreshToken);
     reply.setCookie('refreshToken', newRefreshToken, cookieConfig);

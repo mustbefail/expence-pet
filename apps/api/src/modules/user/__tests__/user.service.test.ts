@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaClient } from '@/prisma/client';
 import { ConflictError, NotFoundError } from '@/shared/errors';
+import type { UserRepository } from '../user.repository';
 import { UserService } from '../user.service';
 
 vi.mock('argon2', () => ({
@@ -9,32 +9,19 @@ vi.mock('argon2', () => ({
   },
 }));
 
-const mockUserFindUnique = vi.fn();
-const mockUserCreate = vi.fn();
-const mockUserUpdate = vi.fn();
-const mockUserDelete = vi.fn();
-const mockExpenseDeleteMany = vi.fn();
-const mockCategoryDeleteMany = vi.fn();
-const mockTransaction = vi.fn();
+const mockExistsByEmail = vi.fn();
+const mockCreate = vi.fn();
+const mockUpdate = vi.fn();
+const mockDeleteWithOwnedData = vi.fn();
+const mockFindByIdSafe = vi.fn();
 
-const mockPrisma = {
-  user: {
-    findUnique: mockUserFindUnique,
-    create: mockUserCreate,
-    update: mockUserUpdate,
-    delete: mockUserDelete,
-  },
-  $transaction: mockTransaction,
-} as unknown as PrismaClient;
-
-const mockUser = {
-  id: 'user-123',
-  email: 'test@example.com',
-  passwordHash: 'hashed_password',
-  name: '',
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
+const mockRepository = {
+  existsByEmail: mockExistsByEmail,
+  create: mockCreate,
+  update: mockUpdate,
+  deleteWithOwnedData: mockDeleteWithOwnedData,
+  findByIdSafe: mockFindByIdSafe,
+} as unknown as UserRepository;
 
 const safeUser = {
   id: 'user-123',
@@ -50,101 +37,69 @@ describe('UserService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new UserService(mockPrisma);
-
-    mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
-      const tx = {
-        expense: { deleteMany: mockExpenseDeleteMany },
-        category: { deleteMany: mockCategoryDeleteMany },
-        user: { delete: mockUserDelete },
-      };
-      return fn(tx);
-    });
+    service = new UserService(mockRepository);
   });
 
   describe('create', () => {
-    it('creates user and returns user.id without linking categories', async () => {
-      mockUserFindUnique.mockResolvedValue(null);
-      mockUserCreate.mockResolvedValue(mockUser);
+    it('hashes the password, creates the user and returns the id', async () => {
+      mockExistsByEmail.mockResolvedValue(null);
+      mockCreate.mockResolvedValue({ id: 'user-123' });
 
       const result = await service.create('test@example.com', 'password123');
 
       expect(result).toBe('user-123');
-      expect(mockUserCreate).toHaveBeenCalledWith({
-        data: { email: 'test@example.com', passwordHash: 'hashed_password' },
-      });
-      // No default-category linking anymore — defaults are global (userId = null).
-      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(mockCreate).toHaveBeenCalledWith('test@example.com', 'hashed_password');
     });
 
     it('throws ConflictError if email already exists', async () => {
-      mockUserFindUnique.mockResolvedValue(mockUser);
+      mockExistsByEmail.mockResolvedValue({ id: 'user-123' });
 
       await expect(service.create('test@example.com', 'password123')).rejects.toThrow(
         ConflictError,
       );
-      expect(mockUserCreate).not.toHaveBeenCalled();
+      expect(mockCreate).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    it('returns updated user with safe fields', async () => {
-      mockUserUpdate.mockResolvedValue(safeUser);
+    it('returns the updated safe user', async () => {
+      mockUpdate.mockResolvedValue(safeUser);
 
       const result = await service.update('user-123', { name: 'John' });
 
       expect(result).toEqual(safeUser);
-      expect(mockUserUpdate).toHaveBeenCalledWith({
-        where: { id: 'user-123' },
-        data: { name: 'John' },
-        select: expect.objectContaining({ id: true, email: true }),
-      });
+      expect(mockUpdate).toHaveBeenCalledWith('user-123', { name: 'John' });
     });
 
-    it('propagates error if prisma throws', async () => {
-      mockUserUpdate.mockRejectedValue(new Error('DB error'));
+    it('propagates error if the repository throws', async () => {
+      mockUpdate.mockRejectedValue(new Error('DB error'));
 
       await expect(service.update('user-123', { name: 'John' })).rejects.toThrow('DB error');
     });
   });
 
   describe('delete', () => {
-    it('deletes the user expenses, then owned categories, then the user (ordered)', async () => {
-      const order: string[] = [];
-      mockExpenseDeleteMany.mockImplementation(async () => {
-        order.push('expenses');
-        return { count: 0 };
-      });
-      mockCategoryDeleteMany.mockImplementation(async () => {
-        order.push('categories');
-        return { count: 0 };
-      });
-      mockUserDelete.mockImplementation(async () => {
-        order.push('user');
-        return mockUser;
-      });
+    it('delegates to deleteWithOwnedData', async () => {
+      mockDeleteWithOwnedData.mockResolvedValue({ id: 'user-123' });
 
       const result = await service.delete('user-123');
 
-      expect(result).toEqual(mockUser);
-      expect(order).toEqual(['expenses', 'categories', 'user']);
-      expect(mockExpenseDeleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
-      expect(mockCategoryDeleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
-      expect(mockUserDelete).toHaveBeenCalledWith({ where: { id: 'user-123' } });
+      expect(mockDeleteWithOwnedData).toHaveBeenCalledWith('user-123');
+      expect(result).toEqual({ id: 'user-123' });
     });
   });
 
   describe('getById', () => {
-    it('returns user by id', async () => {
-      mockUserFindUnique.mockResolvedValue(safeUser);
+    it('returns the user by id', async () => {
+      mockFindByIdSafe.mockResolvedValue(safeUser);
 
       const result = await service.getById('user-123');
 
       expect(result).toEqual(safeUser);
     });
 
-    it('throws NotFoundError if user does not exist', async () => {
-      mockUserFindUnique.mockResolvedValue(null);
+    it('throws NotFoundError if the user does not exist', async () => {
+      mockFindByIdSafe.mockResolvedValue(null);
 
       await expect(service.getById('user-123')).rejects.toThrow(NotFoundError);
     });
