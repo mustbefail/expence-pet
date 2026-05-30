@@ -1,7 +1,13 @@
 import type { PrismaClient } from '@/prisma/client';
-
-const DECAY_K = 0.05; // ~2-3 тижні до повного загасання
-const DORMANT_THRESHOLD = 0.05;
+import {
+  ACTIVE_OBSERVATIONS_LIMIT,
+  DORMANT_WEIGHT_THRESHOLD,
+  INITIAL_OBSERVATION_WEIGHT,
+  MAX_OBSERVATION_WEIGHT,
+  OBSERVATION_WEIGHT_BOOST,
+  ONE_DAY_MS,
+  WEIGHT_DECAY_K,
+} from './ai.constants';
 
 export class AiRepository {
   constructor(private prisma: PrismaClient) {}
@@ -9,10 +15,7 @@ export class AiRepository {
   async findObservationsByTags(userId: string, tags: string[]) {
     if (!tags.length) return [];
     return this.prisma.aiObservation.findMany({
-      where: {
-        userId,
-        tag: { in: tags },
-      },
+      where: { userId, tag: { in: tags } },
       orderBy: { weight: 'desc' },
     });
   }
@@ -26,7 +29,10 @@ export class AiRepository {
     const existing = await this.prisma.aiObservation.findFirst({ where: { userId, tag } });
 
     if (existing) {
-      const restoredWeight = Math.min(1.0, existing.weight + 0.3);
+      const restoredWeight = Math.min(
+        MAX_OBSERVATION_WEIGHT,
+        existing.weight + OBSERVATION_WEIGHT_BOOST,
+      );
       return this.prisma.aiObservation.update({
         where: { id: existing.id },
         data: {
@@ -38,7 +44,7 @@ export class AiRepository {
     }
 
     return this.prisma.aiObservation.create({
-      data: { userId, tag, summary, weight: 1.0 },
+      data: { userId, tag, summary, weight: INITIAL_OBSERVATION_WEIGHT },
     });
   }
 
@@ -55,15 +61,15 @@ export class AiRepository {
   }
 
   async decayAllWeights() {
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const oneDayAgo = new Date(Date.now() - ONE_DAY_MS);
     const observations = await this.prisma.aiObservation.findMany({
       where: { lastTriggeredAt: { lt: oneDayAgo } },
       select: { id: true, weight: true, lastTriggeredAt: true },
     });
 
     const updates = observations.map((obs) => {
-      const daysSince = (Date.now() - obs.lastTriggeredAt.getTime()) / (1000 * 60 * 60 * 24);
-      const newWeight = obs.weight * Math.exp(-DECAY_K * daysSince);
+      const daysSince = (Date.now() - obs.lastTriggeredAt.getTime()) / ONE_DAY_MS;
+      const newWeight = obs.weight * Math.exp(-WEIGHT_DECAY_K * daysSince);
       return this.prisma.aiObservation.update({
         where: { id: obs.id },
         data: { weight: Math.max(newWeight, 0) },
@@ -77,9 +83,49 @@ export class AiRepository {
 
   async getActiveObservations(userId: string) {
     return this.prisma.aiObservation.findMany({
-      where: { userId, weight: { gt: DORMANT_THRESHOLD } },
+      where: { userId, weight: { gt: DORMANT_WEIGHT_THRESHOLD } },
       orderBy: { weight: 'desc' },
-      take: 10,
+      take: ACTIVE_OBSERVATIONS_LIMIT,
+    });
+  }
+
+  async getAllObservations(userId: string) {
+    return this.prisma.aiObservation.findMany({
+      where: { userId },
+      orderBy: { weight: 'desc' },
+    });
+  }
+
+  async findExpenseForComment(expenseId: string, userId: string) {
+    return this.prisma.expense.findFirst({
+      where: { id: expenseId, userId },
+      select: {
+        id: true,
+        amount: true,
+        description: true,
+        date: true,
+        category: { select: { id: true, title: true } },
+      },
+    });
+  }
+
+  async findUserForComment(userId: string) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        currency: true,
+        aiPersonality: true,
+        agentName: true,
+        agentGender: true,
+      },
+    });
+  }
+
+  async findExpenseOwnership(expenseId: string, userId: string) {
+    return this.prisma.expense.findFirst({
+      where: { id: expenseId, userId },
+      select: { id: true },
     });
   }
 }

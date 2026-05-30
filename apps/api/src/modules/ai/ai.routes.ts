@@ -2,10 +2,12 @@ import { aiCommentSchema, aiObservationSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { paramsSchema } from '@/shared/schema';
+import { AiRepository } from './ai.repository';
 import { AiService } from './ai.service';
 
 export const aiRoutes: FastifyPluginAsyncZod = async (app) => {
-  const service = new AiService(app.prisma, app.log);
+  const repository = new AiRepository(app.prisma);
+  const service = new AiService(repository, app.log);
 
   // GET /ai/expenses/:id/stream — SSE стрімінг AI коментаря
   app.get(
@@ -65,10 +67,7 @@ export const aiRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request) => {
-      const observations = await app.prisma.aiObservation.findMany({
-        where: { userId: request.userId },
-        orderBy: { weight: 'desc' },
-      });
+      const observations = await service.getAllObservations(request.userId);
       return { observations };
     },
   );

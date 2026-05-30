@@ -1,8 +1,17 @@
 import OpenAI from 'openai';
 import { env } from '@/config/env';
-import type { PrismaClient } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
-import { AiRepository } from './ai.repository';
+import {
+  ACTIVE_WEIGHT_THRESHOLD,
+  DORMANT_WEIGHT_THRESHOLD,
+  MAX_COMMENT_TOKENS,
+  MAX_DESCRIPTION_TAGS,
+  MIN_TAG_WORD_LENGTH,
+  SAVE_OBSERVATIONS_TOOL,
+  SAVE_OBSERVATIONS_TOOL_NAME,
+} from './ai.constants';
+import type { AiRepository } from './ai.repository';
+import { aiMessagesUkr } from './aiMessagesUkr';
 
 type ObservationAction = 'create' | 'update' | 'ignore';
 interface ObservationInput {
@@ -11,74 +20,14 @@ interface ObservationInput {
   action: ObservationAction;
 }
 
-const ACTIVE_WEIGHT_THRESHOLD = 0.3;
-const DORMANT_WEIGHT_THRESHOLD = 0.05;
-
-const PERSONALITY_PROMPTS: Record<string, string> = {
-  SARCASTIC:
-    'Ти саркастичний AI-асистент. Коментуєш з іронією, не пропускаєш поганих фінансових рішень. Гострі, але не образливі жарти.',
-  FRIENDLY:
-    "Ти дружній AI-асистент. Підтримуєш, хвалиш за економію, м'яко вказуєш на помилки. Теплий і позитивний тон.",
-  STRICT:
-    'Ти суворий AI-асистент. Прямий і різкий, без зайвих слів. Факти і конкретика, ніяких компліментів.',
-  NEUTRAL:
-    'Ти нейтральний AI-асистент. Сухо і по ділу, без емоцій. Тільки факти та короткі спостереження.',
-};
-
-const AGENT_GENDER_PRONOUNS: Record<string, string> = {
-  MALE: 'чоловічого роду',
-  FEMALE: 'жіночого роду',
-  NON_BINARY: 'нейтрального роду',
-};
-
-const OBSERVATIONS_TOOL: OpenAI.Chat.Completions.ChatCompletionTool = {
-  type: 'function',
-  function: {
-    name: 'save_observations',
-    description: 'Зберегти спостереження про звички витрат користувача після написання коментаря.',
-    parameters: {
-      type: 'object',
-      properties: {
-        observations: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              tag: {
-                type: 'string',
-                description:
-                  'Коротке ключове слово-тег (1-2 слова, наприклад: "кава", "ресторани")',
-              },
-              summary: {
-                type: 'string',
-                description: 'Короткий опис звички (до 100 символів)',
-              },
-              action: {
-                type: 'string',
-                enum: ['create', 'update', 'ignore'],
-                description:
-                  'create — нова звичка, update — оновити існуючу, ignore — нічого не змінювати',
-              },
-            },
-            required: ['tag', 'summary', 'action'],
-          },
-        },
-      },
-      required: ['observations'],
-    },
-  },
-};
-
 export class AiService {
   private openai: OpenAI;
-  private repo: AiRepository;
 
   constructor(
-    private prisma: PrismaClient,
+    private repo: AiRepository,
     private log: { error: (err: unknown, msg: string) => void },
   ) {
     this.openai = new OpenAI({ apiKey: env.DEEPSEEK_API_KEY, baseURL: env.DEEPSEEK_BASE_URL });
-    this.repo = new AiRepository(prisma);
   }
 
   async streamComment(
@@ -86,28 +35,10 @@ export class AiService {
     userId: string,
     onText: (text: string) => void,
   ): Promise<void> {
-    const expense = await this.prisma.expense.findFirst({
-      where: { id: expenseId, userId },
-      select: {
-        id: true,
-        amount: true,
-        description: true,
-        date: true,
-        category: { select: { id: true, title: true } },
-      },
-    });
+    const expense = await this.repo.findExpenseForComment(expenseId, userId);
     if (!expense) throw new NotFoundError('Expense not found');
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        name: true,
-        currency: true,
-        aiPersonality: true,
-        agentName: true,
-        agentGender: true,
-      },
-    });
+    const user = await this.repo.findUserForComment(userId);
     if (!user) throw new NotFoundError('User not found');
 
     const tags = this.extractTags(expense.category.title, expense.description);
@@ -122,15 +53,10 @@ export class AiService {
       activeObservations,
     );
 
-    // DeepSeek використовує OpenAI-сумісний API. tool_choice: 'auto' — модель
-    // спершу генерує текст коментаря (content за специфікацією nullable), а потім
-    // згідно з системним промптом викликає save_observations. Примусовий виклик
-    // інструменту може занулити content, тому покладаємось на 'auto' + промпт, а
-    // обробку спостережень пропускаємо, якщо інструмент не викликано.
     const stream = this.openai.chat.completions.stream({
       model: env.DEEPSEEK_MODEL,
-      max_tokens: 500,
-      tools: [OBSERVATIONS_TOOL],
+      max_tokens: MAX_COMMENT_TOKENS,
+      tools: [SAVE_OBSERVATIONS_TOOL],
       tool_choice: 'auto',
       messages: [
         { role: 'system', content: systemPrompt },
@@ -147,16 +73,12 @@ export class AiService {
 
     const finalCompletion = await stream.finalChatCompletion();
 
-    // Зберігаємо коментар лише якщо модель повернула текст: при tool-only
-    // відповіді content може бути порожнім (за специфікацією nullable) —
-    // порожній коментар не зберігаємо.
     if (fullComment) {
       await this.repo.saveComment(expenseId, fullComment);
     }
 
-    // Обробляємо спостереження у фоні
     const toolCall = finalCompletion.choices[0]?.message.tool_calls?.find(
-      (tc) => tc.type === 'function' && tc.function.name === 'save_observations',
+      (tc) => tc.type === 'function' && tc.function.name === SAVE_OBSERVATIONS_TOOL_NAME,
     );
     if (toolCall?.type === 'function') {
       const observations = this.parseObservations(toolCall.function.arguments);
@@ -169,10 +91,7 @@ export class AiService {
   }
 
   async getComment(expenseId: string, userId: string) {
-    const expense = await this.prisma.expense.findFirst({
-      where: { id: expenseId, userId },
-      select: { id: true },
-    });
+    const expense = await this.repo.findExpenseOwnership(expenseId, userId);
     if (!expense) throw new NotFoundError('Expense not found');
 
     return this.repo.getCommentByExpenseId(expenseId);
@@ -182,25 +101,28 @@ export class AiService {
     return this.repo.decayAllWeights();
   }
 
+  async getAllObservations(userId: string) {
+    return this.repo.getAllObservations(userId);
+  }
+
   private buildSystemPrompt(user: {
     name: string;
     aiPersonality: string;
     agentName: string | null;
     agentGender: string;
   }): string {
-    const personality = PERSONALITY_PROMPTS[user.aiPersonality] ?? PERSONALITY_PROMPTS.NEUTRAL;
-    const genderNote = AGENT_GENDER_PRONOUNS[user.agentGender] ?? '';
-    const agentName = user.agentName ? `Тебе звати ${user.agentName}.` : '';
-    const userName = user.name ? `Ім'я користувача: ${user.name}.` : '';
+    const { personalityPrompts, genderPronouns, systemPrompt } = aiMessagesUkr;
+    const personality = personalityPrompts[user.aiPersonality] ?? personalityPrompts.NEUTRAL;
+    const genderNote = genderPronouns[user.agentGender] ?? '';
 
     return [
       personality,
-      agentName,
-      `Ти ${genderNote}.`,
-      userName,
-      'Відповідай ТІЛЬКИ українською мовою.',
-      'Коментар має бути коротким — 1-2 речення. Не повторюй суму витрати.',
-      "Після коментаря обов'язково викликай інструмент save_observations.",
+      user.agentName ? systemPrompt.agentName(user.agentName) : '',
+      systemPrompt.gender(genderNote),
+      user.name ? systemPrompt.userName(user.name) : '',
+      systemPrompt.onlyUkrainian,
+      systemPrompt.briefComment,
+      systemPrompt.mustCallTool,
     ]
       .filter(Boolean)
       .join(' ');
@@ -217,34 +139,40 @@ export class AiService {
     matchedObs: Array<{ tag: string; summary: string; weight: number }>,
     activeObs: Array<{ tag: string; summary: string; weight: number }>,
   ): string {
+    const { userMessage } = aiMessagesUkr;
     const parts: string[] = [];
 
     const dormantMatched = matchedObs.filter((o) => o.weight <= DORMANT_WEIGHT_THRESHOLD);
     const activeMatched = matchedObs.filter((o) => o.weight > ACTIVE_WEIGHT_THRESHOLD);
 
     if (activeObs.length) {
-      parts.push('Активні звички користувача:');
+      parts.push(userMessage.activeHabits);
       activeObs.forEach((o) => {
-        parts.push(`- "${o.tag}" (вага: ${o.weight.toFixed(2)}): ${o.summary}`);
+        parts.push(userMessage.observationLine(o.tag, o.weight, o.summary));
       });
     }
 
     if (activeMatched.length) {
-      parts.push("\nПов'язані спостереження з цією витратою:");
+      parts.push(`\n${userMessage.relatedObservations}`);
       activeMatched.forEach((o) => {
-        parts.push(`- "${o.tag}" (вага: ${o.weight.toFixed(2)}): ${o.summary}`);
+        parts.push(userMessage.observationLine(o.tag, o.weight, o.summary));
       });
     }
 
     if (dormantMatched.length) {
-      parts.push('\nСтарі згаслі звички (можуть повернутись):');
+      parts.push(`\n${userMessage.dormantHabits}`);
       dormantMatched.forEach((o) => {
-        parts.push(`- "${o.tag}" (вага: ${o.weight.toFixed(2)}): ${o.summary}`);
+        parts.push(userMessage.observationLine(o.tag, o.weight, o.summary));
       });
     }
 
     parts.push(
-      `\nНова витрата: ${expense.amount.toString()} ${user.currency}, категорія "${expense.category.title}"${expense.description ? `, опис: "${expense.description}"` : ''}.`,
+      `\n${userMessage.newExpense(
+        expense.amount.toString(),
+        user.currency,
+        expense.category.title,
+        expense.description,
+      )}`,
     );
 
     return parts.join('\n');
@@ -256,8 +184,8 @@ export class AiService {
       const words = description
         .toLowerCase()
         .split(/\s+/)
-        .filter((w) => w.length > 2);
-      tags.push(...words.slice(0, 3));
+        .filter((w) => w.length > MIN_TAG_WORD_LENGTH);
+      tags.push(...words.slice(0, MAX_DESCRIPTION_TAGS));
     }
     return [...new Set(tags)];
   }
@@ -276,7 +204,6 @@ export class AiService {
       await this.repo.upsertObservation(userId, obs.tag, obs.summary, action);
     }
 
-    // Оновлюємо вагу для тих спостережень, що збіглись з тегами витрати
     for (const matched of existingMatched) {
       const alreadyProcessed = observations.some((o) => o.tag === matched.tag);
       if (!alreadyProcessed) {
@@ -285,8 +212,6 @@ export class AiService {
     }
   }
 
-  // Аргументи tool call приходять рядком JSON; модель може згенерувати невалідний
-  // JSON (попередження в доках DeepSeek), тому парсимо захищено.
   private parseObservations(rawArguments: string): ObservationInput[] | null {
     try {
       const parsed = JSON.parse(rawArguments) as { observations?: ObservationInput[] };
