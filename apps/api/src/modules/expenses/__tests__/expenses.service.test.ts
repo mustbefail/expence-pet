@@ -3,7 +3,7 @@ import type { PrismaClient } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
 import { ExpensesService } from '../expenses.service';
 
-const mockUserCategoryFindUnique = vi.fn();
+const mockCategoryFindFirst = vi.fn();
 const mockExpenseFindFirst = vi.fn();
 const mockExpenseFindMany = vi.fn();
 const mockExpenseCount = vi.fn();
@@ -12,7 +12,7 @@ const mockExpenseUpdate = vi.fn();
 const mockExpenseDelete = vi.fn();
 
 const mockPrisma = {
-  userCategory: { findUnique: mockUserCategoryFindUnique },
+  category: { findFirst: mockCategoryFindFirst },
   expense: {
     findFirst: mockExpenseFindFirst,
     findMany: mockExpenseFindMany,
@@ -119,8 +119,8 @@ describe('ExpensesService', () => {
   });
 
   describe('create', () => {
-    it('throws NotFoundError if category not accessible by user', async () => {
-      mockUserCategoryFindUnique.mockResolvedValue(null);
+    it('throws NotFoundError if category not usable by user', async () => {
+      mockCategoryFindFirst.mockResolvedValue(null);
 
       await expect(
         service.create('user-123', { categoryId: 1, amount: 100, date: '2026-02-01' }),
@@ -129,8 +129,8 @@ describe('ExpensesService', () => {
       expect(mockExpenseCreate).not.toHaveBeenCalled();
     });
 
-    it('creates and returns expense', async () => {
-      mockUserCategoryFindUnique.mockResolvedValue({ userId: 'user-123', categoryId: 1 });
+    it('creates expense for an owned or default category', async () => {
+      mockCategoryFindFirst.mockResolvedValue({ id: 1 });
       mockExpenseCreate.mockResolvedValue(mockExpense);
 
       const result = await service.create('user-123', {
@@ -140,6 +140,11 @@ describe('ExpensesService', () => {
       });
 
       expect(result).toEqual(mockExpense);
+      expect(mockCategoryFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 1, OR: [{ userId: 'user-123' }, { userId: null }] },
+        }),
+      );
       expect(mockExpenseCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -160,9 +165,9 @@ describe('ExpensesService', () => {
       );
     });
 
-    it('throws NotFoundError if new category not accessible', async () => {
+    it('throws NotFoundError if new category not usable', async () => {
       mockExpenseFindFirst.mockResolvedValue(mockExpense);
-      mockUserCategoryFindUnique.mockResolvedValue(null);
+      mockCategoryFindFirst.mockResolvedValue(null);
 
       await expect(service.update('user-123', 'exp-123', { categoryId: 99 })).rejects.toThrow(
         NotFoundError,
@@ -177,13 +182,13 @@ describe('ExpensesService', () => {
 
       await service.update('user-123', 'exp-123', { amount: 200 });
 
-      expect(mockUserCategoryFindUnique).not.toHaveBeenCalled();
+      expect(mockCategoryFindFirst).not.toHaveBeenCalled();
       expect(mockExpenseUpdate).toHaveBeenCalled();
     });
 
     it('updates with new category and returns expense', async () => {
       mockExpenseFindFirst.mockResolvedValue(mockExpense);
-      mockUserCategoryFindUnique.mockResolvedValue({ userId: 'user-123', categoryId: 2 });
+      mockCategoryFindFirst.mockResolvedValue({ id: 2 });
       mockExpenseUpdate.mockResolvedValue({
         ...mockExpense,
         category: { id: 2, title: 'Транспорт' },

@@ -13,17 +13,16 @@ const mockUserFindUnique = vi.fn();
 const mockUserCreate = vi.fn();
 const mockUserUpdate = vi.fn();
 const mockUserDelete = vi.fn();
-const mockUserFindMany = vi.fn();
-const mockCategoryFindMany = vi.fn();
-const mockUserCategoryCreateMany = vi.fn();
+const mockExpenseDeleteMany = vi.fn();
+const mockCategoryDeleteMany = vi.fn();
 const mockTransaction = vi.fn();
 
 const mockPrisma = {
   user: {
     findUnique: mockUserFindUnique,
+    create: mockUserCreate,
     update: mockUserUpdate,
     delete: mockUserDelete,
-    findMany: mockUserFindMany,
   },
   $transaction: mockTransaction,
 } as unknown as PrismaClient;
@@ -55,23 +54,18 @@ describe('UserService', () => {
 
     mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
       const tx = {
-        user: { create: mockUserCreate },
-        category: { findMany: mockCategoryFindMany },
-        userCategory: { createMany: mockUserCategoryCreateMany },
+        expense: { deleteMany: mockExpenseDeleteMany },
+        category: { deleteMany: mockCategoryDeleteMany },
+        user: { delete: mockUserDelete },
       };
       return fn(tx);
     });
   });
 
   describe('create', () => {
-    it('creates user, links default categories, returns user.id', async () => {
+    it('creates user and returns user.id without linking categories', async () => {
       mockUserFindUnique.mockResolvedValue(null);
       mockUserCreate.mockResolvedValue(mockUser);
-      mockCategoryFindMany.mockResolvedValue([
-        { id: 1, title: 'Інше', isDefault: true, isBase: true },
-        { id: 2, title: 'Їжа', isDefault: true, isBase: false },
-      ]);
-      mockUserCategoryCreateMany.mockResolvedValue({ count: 2 });
 
       const result = await service.create('test@example.com', 'password123');
 
@@ -79,13 +73,8 @@ describe('UserService', () => {
       expect(mockUserCreate).toHaveBeenCalledWith({
         data: { email: 'test@example.com', passwordHash: 'hashed_password' },
       });
-      expect(mockCategoryFindMany).toHaveBeenCalledWith({ where: { isDefault: true } });
-      expect(mockUserCategoryCreateMany).toHaveBeenCalledWith({
-        data: [
-          { userId: 'user-123', categoryId: 1 },
-          { userId: 'user-123', categoryId: 2 },
-        ],
-      });
+      // No default-category linking anymore — defaults are global (userId = null).
+      expect(mockTransaction).not.toHaveBeenCalled();
     });
 
     it('throws ConflictError if email already exists', async () => {
@@ -94,7 +83,7 @@ describe('UserService', () => {
       await expect(service.create('test@example.com', 'password123')).rejects.toThrow(
         ConflictError,
       );
-      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(mockUserCreate).not.toHaveBeenCalled();
     });
   });
 
@@ -120,12 +109,27 @@ describe('UserService', () => {
   });
 
   describe('delete', () => {
-    it('deletes user and returns result', async () => {
-      mockUserDelete.mockResolvedValue(mockUser);
+    it('deletes the user expenses, then owned categories, then the user (ordered)', async () => {
+      const order: string[] = [];
+      mockExpenseDeleteMany.mockImplementation(async () => {
+        order.push('expenses');
+        return { count: 0 };
+      });
+      mockCategoryDeleteMany.mockImplementation(async () => {
+        order.push('categories');
+        return { count: 0 };
+      });
+      mockUserDelete.mockImplementation(async () => {
+        order.push('user');
+        return mockUser;
+      });
 
       const result = await service.delete('user-123');
 
       expect(result).toEqual(mockUser);
+      expect(order).toEqual(['expenses', 'categories', 'user']);
+      expect(mockExpenseDeleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
+      expect(mockCategoryDeleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
       expect(mockUserDelete).toHaveBeenCalledWith({ where: { id: 'user-123' } });
     });
   });

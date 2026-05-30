@@ -6,11 +6,8 @@ export class CategoriesRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async create(userId: string, data: CreateCategoryInput) {
-    return this.prisma.$transaction(async (tx) => {
-      const category = await tx.category.create({ data: { ...data } });
-      await tx.userCategory.create({ data: { userId, categoryId: category.id } });
-      return category;
-    });
+    // duplicate (userId, title) -> P2002 -> ConflictError
+    return this.prisma.category.create({ data: { ...data, userId } }).catch(handlePrismaError);
   }
 
   async update(categoryId: number, data: CreateCategoryInput) {
@@ -19,32 +16,29 @@ export class CategoriesRepository {
       .catch(handlePrismaError);
   }
 
-  async delete(categoryId: number) {
-    return this.prisma.category.delete({ where: { id: categoryId } }).catch(handlePrismaError);
-  }
-
-  async findUserCategory(userId: string, categoryId: number) {
-    return this.prisma.userCategory.findUnique({
-      where: { userId_categoryId: { userId, categoryId } },
-      include: { category: true },
-    });
+  // Owned by this user only — default categories (userId = null) never match.
+  async findOwnedCategory(userId: string, categoryId: number) {
+    return this.prisma.category.findFirst({ where: { id: categoryId, userId } });
   }
 
   async getUserCategories(userId: string) {
     return this.prisma.category.findMany({
-      where: { OR: [{ users: { some: { userId } } }, { isDefault: true }] },
+      where: { OR: [{ userId }, { userId: null }] },
       orderBy: { id: 'asc' },
     });
   }
 
   async findBaseCategory() {
-    return this.prisma.category.findFirst({ where: { isBase: true } });
+    return this.prisma.category.findFirst({ where: { isBase: true, userId: null } });
   }
 
-  async reassignExpenses(fromId: number, toId: number, userId: string) {
-    await this.prisma.expense.updateMany({
-      where: { categoryId: fromId, userId },
-      data: { categoryId: toId },
+  async deleteAndReassign(userId: string, categoryId: number, baseId: number) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.expense.updateMany({
+        where: { categoryId, userId },
+        data: { categoryId: baseId },
+      });
+      return tx.category.delete({ where: { id: categoryId } });
     });
   }
 }

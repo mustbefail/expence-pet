@@ -20,6 +20,15 @@ const expenseSelect = {
 export class ExpensesService {
   constructor(private prisma: PrismaClient) {}
 
+  // A category is usable by a user if they own it or it is a global default (userId = null).
+  private async assertCategoryUsable(userId: string, categoryId: number) {
+    const usable = await this.prisma.category.findFirst({
+      where: { id: categoryId, OR: [{ userId }, { userId: null }] },
+      select: { id: true },
+    });
+    if (!usable) throw new NotFoundError('Category not found or you do not have access to it');
+  }
+
   async list(userId: string, query: ListExpensesQuery) {
     const { month, categoriesId, page = 1, limit = 20 } = query;
     const where: Prisma.ExpenseWhereInput = {
@@ -59,32 +68,7 @@ export class ExpensesService {
   }
 
   async create(userId: string, data: CreateExpenseInput) {
-    const { categoryId } = data;
-
-    const category = await this.prisma.category.findUnique({
-      where: { id: categoryId },
-      select: { id: true, isDefault: true },
-    });
-    if (!category) throw new NotFoundError('Category not found or user does not have access');
-
-    if (category.isDefault) {
-      return this.prisma.$transaction(async (tx) => {
-        await tx.userCategory.upsert({
-          where: { userId_categoryId: { userId, categoryId } },
-          create: { userId, categoryId },
-          update: {},
-        });
-        return tx.expense.create({
-          data: { ...data, userId, date: new Date(data.date) },
-          select: expenseSelect,
-        });
-      });
-    }
-
-    const userCategory = await this.prisma.userCategory.findUnique({
-      where: { userId_categoryId: { userId, categoryId } },
-    });
-    if (!userCategory) throw new NotFoundError('Category not found or user does not have access');
+    await this.assertCategoryUsable(userId, data.categoryId);
 
     return this.prisma.expense.create({
       data: { ...data, userId, date: new Date(data.date) },
@@ -93,37 +77,10 @@ export class ExpensesService {
   }
 
   async update(userId: string, expenseId: string, data: UpdateExpenseInput) {
-    const { categoryId } = data;
     await this.getById(userId, expenseId);
 
-    if (categoryId) {
-      const category = await this.prisma.category.findUnique({
-        where: { id: categoryId },
-        select: { id: true, isDefault: true },
-      });
-      if (!category) throw new NotFoundError('Category not found or user does not have access');
-
-      if (category.isDefault) {
-        return this.prisma
-          .$transaction(async (tx) => {
-            await tx.userCategory.upsert({
-              where: { userId_categoryId: { userId, categoryId } },
-              create: { userId, categoryId },
-              update: {},
-            });
-            return tx.expense.update({
-              where: { id: expenseId },
-              data: { ...data, date: data.date ? new Date(data.date) : undefined },
-              select: expenseSelect,
-            });
-          })
-          .catch(handlePrismaError);
-      }
-
-      const userCategory = await this.prisma.userCategory.findUnique({
-        where: { userId_categoryId: { userId, categoryId } },
-      });
-      if (!userCategory) throw new NotFoundError('Category not found or user does not have access');
+    if (data.categoryId) {
+      await this.assertCategoryUsable(userId, data.categoryId);
     }
 
     return this.prisma.expense

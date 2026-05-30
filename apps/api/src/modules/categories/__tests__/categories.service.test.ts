@@ -5,31 +5,24 @@ import { CategoriesService } from '../categories.service';
 
 const mockRepository = {
   create: vi.fn(),
-  findUserCategory: vi.fn(),
+  findOwnedCategory: vi.fn(),
   update: vi.fn(),
-  delete: vi.fn(),
   findBaseCategory: vi.fn(),
-  reassignExpenses: vi.fn(),
+  deleteAndReassign: vi.fn(),
   getUserCategories: vi.fn(),
 } as unknown as CategoriesRepository;
 
 const mockCategory = {
   id: 10,
   title: 'Кіно',
-  isDefault: false,
-  isBase: false,
-};
-
-const mockUserCategory = {
   userId: 'user-123',
-  categoryId: 10,
-  category: mockCategory,
+  isBase: false,
 };
 
 const mockBaseCategory = {
   id: 1,
   title: 'Інше',
-  isDefault: true,
+  userId: null,
   isBase: true,
 };
 
@@ -53,29 +46,17 @@ describe('CategoriesService', () => {
   });
 
   describe('update', () => {
-    it('throws NotFoundError if user has no access to category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(null);
+    it('throws NotFoundError if user does not own the category (incl. defaults)', async () => {
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue(null);
 
       await expect(service.update('user-123', 10, { title: 'New' })).rejects.toThrow(NotFoundError);
       expect(mockRepository.update).not.toHaveBeenCalled();
     });
 
-    it('throws BadRequestError for default category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue({
-        ...mockUserCategory,
-        category: { ...mockCategory, isDefault: true },
-      });
-
-      await expect(service.update('user-123', 10, { title: 'New' })).rejects.toThrow(
-        BadRequestError,
-      );
-      expect(mockRepository.update).not.toHaveBeenCalled();
-    });
-
     it('throws BadRequestError for base category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue({
-        ...mockUserCategory,
-        category: { ...mockCategory, isDefault: false, isBase: true },
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue({
+        ...mockCategory,
+        isBase: true,
       });
 
       await expect(service.update('user-123', 10, { title: 'New' })).rejects.toThrow(
@@ -85,7 +66,7 @@ describe('CategoriesService', () => {
     });
 
     it('updates and returns updated category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(mockUserCategory);
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue(mockCategory);
       vi.mocked(mockRepository.update).mockResolvedValue({ ...mockCategory, title: 'New' });
 
       const result = await service.update('user-123', 10, { title: 'New' });
@@ -96,59 +77,40 @@ describe('CategoriesService', () => {
   });
 
   describe('delete', () => {
-    it('throws NotFoundError if user has no access to category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(null);
+    it('throws NotFoundError if user does not own the category', async () => {
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue(null);
 
       await expect(service.delete('user-123', 10)).rejects.toThrow(NotFoundError);
-      expect(mockRepository.delete).not.toHaveBeenCalled();
+      expect(mockRepository.deleteAndReassign).not.toHaveBeenCalled();
     });
 
-    it('throws BadRequestError for default category', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue({
-        ...mockUserCategory,
-        category: { ...mockCategory, isDefault: true },
+    it('throws BadRequestError for base category', async () => {
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue({
+        ...mockCategory,
+        isBase: true,
       });
 
       await expect(service.delete('user-123', 10)).rejects.toThrow(BadRequestError);
-      expect(mockRepository.delete).not.toHaveBeenCalled();
+      expect(mockRepository.deleteAndReassign).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundError if base category is missing in DB', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(mockUserCategory);
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue(mockCategory);
       vi.mocked(mockRepository.findBaseCategory).mockResolvedValue(null);
 
       await expect(service.delete('user-123', 10)).rejects.toThrow(NotFoundError);
-      expect(mockRepository.delete).not.toHaveBeenCalled();
+      expect(mockRepository.deleteAndReassign).not.toHaveBeenCalled();
     });
 
-    it('reassigns expenses to base category then deletes', async () => {
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(mockUserCategory);
+    it('reassigns expenses to base then deletes via deleteAndReassign', async () => {
+      vi.mocked(mockRepository.findOwnedCategory).mockResolvedValue(mockCategory);
       vi.mocked(mockRepository.findBaseCategory).mockResolvedValue(mockBaseCategory);
-      vi.mocked(mockRepository.reassignExpenses).mockResolvedValue(undefined);
-      vi.mocked(mockRepository.delete).mockResolvedValue(mockCategory);
+      vi.mocked(mockRepository.deleteAndReassign).mockResolvedValue(mockCategory);
 
       const result = await service.delete('user-123', 10);
 
-      expect(mockRepository.reassignExpenses).toHaveBeenCalledWith(10, 1, 'user-123');
-      expect(mockRepository.delete).toHaveBeenCalledWith(10);
+      expect(mockRepository.deleteAndReassign).toHaveBeenCalledWith('user-123', 10, 1);
       expect(result).toEqual(mockCategory);
-    });
-
-    it('reassigns before deleting (order matters)', async () => {
-      const callOrder: string[] = [];
-      vi.mocked(mockRepository.findUserCategory).mockResolvedValue(mockUserCategory);
-      vi.mocked(mockRepository.findBaseCategory).mockResolvedValue(mockBaseCategory);
-      vi.mocked(mockRepository.reassignExpenses).mockImplementation(async () => {
-        callOrder.push('reassign');
-      });
-      vi.mocked(mockRepository.delete).mockImplementation(async () => {
-        callOrder.push('delete');
-        return mockCategory;
-      });
-
-      await service.delete('user-123', 10);
-
-      expect(callOrder).toEqual(['reassign', 'delete']);
     });
   });
 

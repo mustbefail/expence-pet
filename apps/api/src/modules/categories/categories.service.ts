@@ -10,24 +10,22 @@ export class CategoriesService {
   }
 
   async update(userId: string, id: number, data: UpdateCategoryInput) {
-    const entry = await this.repository.findUserCategory(userId, id);
-    if (!entry) throw new NotFoundError("Category not found or you don't have access to it");
-    if (entry.category.isDefault) throw new BadRequestError("You can't update default category");
-    if (entry.category.isBase) throw new BadRequestError("You can't update base category");
+    const category = await this.repository.findOwnedCategory(userId, id);
+    if (!category) throw new NotFoundError("Category not found or you don't have access to it");
+    if (category.isBase) throw new BadRequestError("You can't update base category");
     return this.repository.update(id, data);
   }
 
   async delete(userId: string, id: number) {
-    const entry = await this.repository.findUserCategory(userId, id);
-    if (!entry) throw new NotFoundError("Category not found or you don't have access to it");
-    if (entry.category.isDefault) throw new BadRequestError("You can't delete default category");
+    const category = await this.repository.findOwnedCategory(userId, id);
+    if (!category) throw new NotFoundError("Category not found or you don't have access to it");
+    if (category.isBase) throw new BadRequestError("You can't delete base category");
 
     const baseCategory = await this.repository.findBaseCategory();
     if (!baseCategory)
       throw new NotFoundError('Base category not found. Please contact support to fix this issue.');
 
-    await this.repository.reassignExpenses(id, baseCategory.id, userId);
-    return this.repository.delete(id);
+    return this.repository.deleteAndReassign(userId, id, baseCategory.id);
   }
 
   async all(userId: string) {

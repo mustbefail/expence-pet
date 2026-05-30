@@ -65,7 +65,7 @@ model User {
   expenses       Expense[]
   budgets        Budget[]
   aiObservations AiObservation[]
-  userCategories UserCategory[]
+  categories     Category[]
 
   @@map("users")
 }
@@ -104,26 +104,17 @@ model Budget {
 }
 
 model Category {
-  id        Int     @id @default(autoincrement())
-  title     String
-  isDefault Boolean @default(false)
-  isBase    Boolean @default(false)
+  id     Int     @id @default(autoincrement())
+  title  String
+  userId String? @map("user_id")
+  isBase Boolean @default(false) @map("is_base")
 
-  users    UserCategory[]
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses Expense[]
 
+  @@unique([userId, title])
+  @@index([userId])
   @@map("categories")
-}
-
-model UserCategory {
-  userId     String @map("user_id")
-  categoryId Int    @map("category_id")
-
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  @@id([userId, categoryId])
-  @@map("user_categories")
 }
 
 model AiComment {

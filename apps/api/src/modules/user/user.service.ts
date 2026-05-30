@@ -21,15 +21,8 @@ export class UserService {
     if (existing) throw new ConflictError('User already exists');
 
     const passwordHash = await argon2.hash(password);
-
-    return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({ data: { email, passwordHash } });
-      const defaultCategories = await tx.category.findMany({ where: { isDefault: true } });
-      await tx.userCategory.createMany({
-        data: defaultCategories.map((d) => ({ userId: user.id, categoryId: d.id })),
-      });
-      return user.id;
-    });
+    const user = await this.prisma.user.create({ data: { email, passwordHash } });
+    return user.id;
   }
 
   async update(userId: string, data: UserUpdateInput) {
@@ -39,7 +32,15 @@ export class UserService {
   }
 
   async delete(userId: string) {
-    return this.prisma.user.delete({ where: { id: userId } }).catch(handlePrismaError);
+    // Ordered delete to avoid the Category.userId(Cascade) <-> Expense.categoryId(Restrict)
+    // collision: clear the user's expenses, then their owned categories, then the user.
+    return this.prisma
+      .$transaction(async (tx) => {
+        await tx.expense.deleteMany({ where: { userId } });
+        await tx.category.deleteMany({ where: { userId } });
+        return tx.user.delete({ where: { id: userId } });
+      })
+      .catch(handlePrismaError);
   }
 
   async getById(userId: string) {
