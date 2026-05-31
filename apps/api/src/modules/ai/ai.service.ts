@@ -12,6 +12,7 @@ import {
 } from './ai.constants';
 import type { AiRepository } from './ai.repository';
 import { aiMessagesUkr } from './aiMessagesUkr';
+import { buildCommentSystemPrompt } from './persona';
 
 type ObservationAction = 'create' | 'update' | 'ignore';
 interface ObservationInput {
@@ -45,7 +46,7 @@ export class AiService {
     const matchedObservations = await this.repo.findObservationsByTags(userId, tags);
     const activeObservations = await this.repo.getActiveObservations(userId);
 
-    const systemPrompt = this.buildSystemPrompt(user);
+    const systemPrompt = buildCommentSystemPrompt(user);
     const userMessage = this.buildUserMessage(
       expense,
       user,
@@ -103,29 +104,6 @@ export class AiService {
 
   async getAllObservations(userId: string) {
     return this.repo.getAllObservations(userId);
-  }
-
-  private buildSystemPrompt(user: {
-    name: string;
-    aiPersonality: string;
-    agentName: string | null;
-    agentGender: string;
-  }): string {
-    const { personalityPrompts, genderPronouns, systemPrompt } = aiMessagesUkr;
-    const personality = personalityPrompts[user.aiPersonality] ?? personalityPrompts.NEUTRAL;
-    const genderNote = genderPronouns[user.agentGender] ?? '';
-
-    return [
-      personality,
-      user.agentName ? systemPrompt.agentName(user.agentName) : '',
-      systemPrompt.gender(genderNote),
-      user.name ? systemPrompt.userName(user.name) : '',
-      systemPrompt.onlyUkrainian,
-      systemPrompt.briefComment,
-      systemPrompt.mustCallTool,
-    ]
-      .filter(Boolean)
-      .join(' ');
   }
 
   private buildUserMessage(

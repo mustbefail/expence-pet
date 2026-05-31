@@ -9,6 +9,7 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().default('http://expense-pet.localhost,http://localhost:3001'),
   DEEPSEEK_API_KEY: z.string().min(1),
   DEEPSEEK_MODEL: z.string().default('deepseek-v4-flash'),
+  DEEPSEEK_ADVISOR_MODEL: z.string().default('deepseek-v4-pro'),
   DEEPSEEK_BASE_URL: z.string().url().default('https://api.deepseek.com'),
 });
 

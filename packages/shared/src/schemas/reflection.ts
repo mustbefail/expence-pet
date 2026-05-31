@@ -55,6 +55,20 @@ export const pendingCheckSchema = z.object({
   }),
 });
 
+export const adviceResponseSchema = z.object({
+  id: z.uuid(),
+  adviceText: z.string(),
+  verdict: z.enum(adviceVerdictOptions),
+});
+
+export const adviceLogResponseSchema = z.object({
+  advices: z.array(purchaseAdviceSchema),
+  withheldTotal: z.coerce.string(),
+});
+
+export type AdviceResponse = z.infer<typeof adviceResponseSchema>;
+export type AdviceLogResponse = z.infer<typeof adviceLogResponseSchema>;
+
 export type ExpenseImpression = z.infer<typeof expenseImpressionEnum>;
 export type AdviceVerdict = (typeof adviceVerdictOptions)[number];
 export type AdviceOutcome = (typeof adviceOutcomeOptions)[number];

@@ -47,6 +47,20 @@ export const aiMessagesUkr = {
     summary: 'Короткий опис звички (до 100 символів)',
     action: 'create — нова звичка, update — оновити існуючу, ignore — нічого не змінювати',
   },
+  advisor: {
+    instructions:
+      'Ти оцінюєш МОЖЛИВУ майбутню покупку з урахуванням звичок і бюджету користувача. Відповідай ВИКЛЮЧНО валідним JSON без markdown і без пояснень навколо, рівно у форматі {"adviceText": "коротка порада 1-2 речення", "verdict": "CAUTION"|"OK"}. verdict = CAUTION якщо покупка ризикована або імпульсивна, OK якщо розумна. Текст adviceText — українською, залишайся в характері своєї особистості.',
+    userMessage: (
+      amount: string,
+      currency: string,
+      category: string,
+      description?: string,
+    ): string =>
+      `Планована покупка: ${amount} ${currency}, категорія "${category}"${
+        description ? `, опис: "${description}"` : ''
+      }.`,
+    fallbackAdvice: 'Не вдалося оцінити покупку. Радимо подумати двічі перед витратою.',
+  },
 };
 
 export type AiMessages = typeof aiMessagesUkr;
