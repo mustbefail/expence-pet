@@ -15,6 +15,7 @@ import { env } from './config/env';
 import { envToLogger, swaggerOpts } from './config/plugin.config';
 import { agentRoutes } from './modules/agent/agent.routes';
 import { aiRoutes } from './modules/ai/ai.routes';
+import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { budgetRoutes } from './modules/budgets/budgets.routes';
 import { expensesRoutes } from './modules/expenses/expenses.routes';
@@ -68,6 +69,7 @@ export async function buildApp(opts?: FastifyServerOptions) {
     await api.register(expensesRoutes, { prefix: '/expenses' });
     await api.register(categoriesRoutes, { prefix: '/categories' });
     await api.register(budgetRoutes, { prefix: '/budgets' });
+    await api.register(analyticsRoutes, { prefix: '/analytics' });
     await api.register(aiRoutes, { prefix: '/ai' });
     await api.register(agentRoutes, { prefix: '/agent' });
   });

@@ -15,6 +15,7 @@
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:studio": "prisma studio",
     "gen:module": "tsx scripts/gen-module.ts",
+    "check:analytics": "tsx --env-file=.env scripts/analytics-integration-check.ts",
     "postinstall": "prisma generate || true"
   },
   "dependencies": {
