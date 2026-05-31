@@ -8,6 +8,7 @@ import { Button, FormField, Input } from '@/shared/ui';
 import { isBigExpense } from '../utils/threshold-check';
 import { AmountInput } from './amount-input';
 import { CategoryPicker } from './category-picker';
+import { ImpressionChipPicker } from './impression-chip-picker';
 import { StopScreenModal } from './stop-screen-modal';
 
 type Props = {
@@ -86,6 +87,16 @@ export function ExpenseForm({
                 onChange={field.onChange}
                 error={!!errors.categoryId}
               />
+            )}
+          />
+        </FormField>
+
+        <FormField label="Враження">
+          <Controller
+            control={control}
+            name="impression"
+            render={({ field }) => (
+              <ImpressionChipPicker value={field.value} onChange={field.onChange} />
             )}
           />
         </FormField>

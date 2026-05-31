@@ -59,7 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/reflections',
         label: 'Рефлексії',
         icon: IconSparkle,
-        enabled: false,
+        enabled: true,
       },
     ],
   },

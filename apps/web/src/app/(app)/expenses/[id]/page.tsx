@@ -100,6 +100,7 @@ export default function ExpenseDetailPage() {
               categoryId: expense.category.id,
               description: expense.description ?? undefined,
               date: toDateString(new Date(expense.date)),
+              impression: expense.impression ?? undefined,
             }}
             submitLabel="Зберегти"
             submitting={updateExpense.isPending}
