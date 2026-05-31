@@ -3,6 +3,7 @@ import type {
   ListExpensesQuery,
   UpdateExpenseInput,
 } from '@expense-pet/shared';
+import { computeReflectionDueAt } from '@/modules/reflection/reflection.constants';
 import type { Prisma } from '@/prisma/client';
 import { NotFoundError } from '@/shared/errors';
 import { paginate } from '@/shared/pagination';
@@ -48,7 +49,8 @@ export class ExpensesService {
 
   async create(userId: string, data: CreateExpenseInput) {
     await this.assertCategoryUsable(userId, data.categoryId);
-    return this.repository.create(userId, data);
+    const dueAt = computeReflectionDueAt(new Date(data.date));
+    return this.repository.create(userId, data, dueAt);
   }
 
   async update(userId: string, expenseId: string, data: UpdateExpenseInput) {
@@ -58,7 +60,8 @@ export class ExpensesService {
       await this.assertCategoryUsable(userId, data.categoryId);
     }
 
-    return this.repository.update(expenseId, data);
+    const dueAt = data.date ? computeReflectionDueAt(new Date(data.date)) : undefined;
+    return this.repository.update(expenseId, data, dueAt);
   }
 
   async delete(userId: string, expenseId: string) {

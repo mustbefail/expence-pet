@@ -42,6 +42,19 @@ export const reflectionCheckSchema = z.object({
   answeredAt: z.date().nullable(),
 });
 
+export const pendingCheckSchema = z.object({
+  id: z.uuid(),
+  expenseId: z.uuid(),
+  dueAt: z.date(),
+  expense: z.object({
+    id: z.string(),
+    amount: z.coerce.string(),
+    description: z.string().nullable(),
+    date: z.date(),
+    category: z.object({ id: z.number(), title: z.string() }),
+  }),
+});
+
 export type ExpenseImpression = z.infer<typeof expenseImpressionEnum>;
 export type AdviceVerdict = (typeof adviceVerdictOptions)[number];
 export type AdviceOutcome = (typeof adviceOutcomeOptions)[number];
@@ -51,3 +64,4 @@ export type AdviceOutcomeInput = z.infer<typeof adviceOutcomeSchema>;
 export type PurchaseAdvice = z.infer<typeof purchaseAdviceSchema>;
 export type ReflectionAnswerInput = z.infer<typeof reflectionAnswerSchema>;
 export type ReflectionCheck = z.infer<typeof reflectionCheckSchema>;
+export type PendingCheck = z.infer<typeof pendingCheckSchema>;

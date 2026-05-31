@@ -7,6 +7,7 @@ const expenseSelect = {
   amount: true,
   description: true,
   date: true,
+  impression: true,
   category: { select: { id: true, title: true } },
 };
 
@@ -41,14 +42,36 @@ export class ExpensesRepository {
     });
   }
 
-  async create(userId: string, data: CreateExpenseInput) {
+  async create(userId: string, data: CreateExpenseInput, dueAt: Date) {
     return this.prisma.expense.create({
-      data: { ...data, userId, date: new Date(data.date) },
+      data: {
+        ...data,
+        userId,
+        date: new Date(data.date),
+        reflection: { create: { dueAt } },
+      },
       select: expenseSelect,
     });
   }
 
-  async update(expenseId: string, data: UpdateExpenseInput) {
+  async update(expenseId: string, data: UpdateExpenseInput, dueAt?: Date) {
+    if (dueAt !== undefined) {
+      const [expense] = await this.prisma
+        .$transaction([
+          this.prisma.expense.update({
+            where: { id: expenseId },
+            data: { ...data, date: data.date ? new Date(data.date) : undefined },
+            select: expenseSelect,
+          }),
+          this.prisma.expenseReflection.updateMany({
+            where: { expenseId, answeredAt: null },
+            data: { dueAt },
+          }),
+        ])
+        .catch(handlePrismaError);
+      return expense;
+    }
+
     return this.prisma.expense
       .update({
         where: { id: expenseId },

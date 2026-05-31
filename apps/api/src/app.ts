@@ -20,6 +20,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { budgetRoutes } from './modules/budgets/budgets.routes';
 import { expensesRoutes } from './modules/expenses/expenses.routes';
 import { healthcheckRoutes } from './modules/healthcheck/healthcheckRoutes';
+import { reflectionRoutes } from './modules/reflection/reflection.routes';
 import { userRoutes } from './modules/user/user.routes';
 import authPlugin from './plugins/auth';
 import errorHandlerPlugin from './plugins/error-handler';
@@ -70,6 +71,7 @@ export async function buildApp(opts?: FastifyServerOptions) {
     await api.register(categoriesRoutes, { prefix: '/categories' });
     await api.register(budgetRoutes, { prefix: '/budgets' });
     await api.register(analyticsRoutes, { prefix: '/analytics' });
+    await api.register(reflectionRoutes, { prefix: '/reflection' });
     await api.register(aiRoutes, { prefix: '/ai' });
     await api.register(agentRoutes, { prefix: '/agent' });
   });

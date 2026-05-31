@@ -32,14 +32,19 @@ describe('ExpensesRepository', () => {
   });
 
   describe('create', () => {
-    it('coerces the date to a Date and tags the userId', async () => {
+    it('coerces the date to a Date, tags the userId, and creates a nested reflection', async () => {
       mockExpenseCreate.mockResolvedValue({ id: 'exp-1' });
+      const dueAt = new Date('2026-02-04');
 
-      await repository.create('user-1', { categoryId: 1, amount: 100, date: '2026-02-01' });
+      await repository.create('user-1', { categoryId: 1, amount: 100, date: '2026-02-01' }, dueAt);
 
       expect(mockExpenseCreate).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ userId: 'user-1', date: new Date('2026-02-01') }),
+          data: expect.objectContaining({
+            userId: 'user-1',
+            date: new Date('2026-02-01'),
+            reflection: { create: { dueAt } },
+          }),
         }),
       );
     });

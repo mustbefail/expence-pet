@@ -1,12 +1,14 @@
 import { z } from 'zod';
+import { expenseImpressionEnum } from './reflection';
 import { paginationMeta } from './utils';
 
 export const expenseSchema = z.object({
   id: z.string(),
-  amount: z.coerce.string(), // Prisma Decimal serializes as string
+  amount: z.coerce.string(),
   description: z.string().nullable(),
   date: z.date(),
   category: z.object({ id: z.number(), title: z.string() }),
+  impression: expenseImpressionEnum.nullable(),
 });
 
 export const createExpenseSchema = z.object({
@@ -14,6 +16,7 @@ export const createExpenseSchema = z.object({
   categoryId: z.number(),
   description: z.string().max(200).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format: YYYY-MM-DD'),
+  impression: expenseImpressionEnum.optional(),
 });
 
 export const updateExpenseSchema = createExpenseSchema.partial();

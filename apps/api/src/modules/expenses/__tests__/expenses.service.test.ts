@@ -130,7 +130,7 @@ describe('ExpensesService', () => {
 
       expect(result).toEqual(mockExpense);
       expect(mockFindUsableCategory).toHaveBeenCalledWith('user-123', 1);
-      expect(mockCreate).toHaveBeenCalledWith('user-123', data);
+      expect(mockCreate).toHaveBeenCalledWith('user-123', data, expect.any(Date));
     });
   });
 
@@ -172,7 +172,26 @@ describe('ExpensesService', () => {
       const result = await service.update('user-123', 'exp-123', { categoryId: 2 });
 
       expect(result).toEqual({ ...mockExpense, category: { id: 2, title: 'Транспорт' } });
-      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { categoryId: 2 });
+      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { categoryId: 2 }, undefined);
+    });
+
+    it('passes computed dueAt when date is updated', async () => {
+      mockFindOwned.mockResolvedValue(mockExpense);
+      mockUpdate.mockResolvedValue(mockExpense);
+
+      await service.update('user-123', 'exp-123', { date: '2026-03-01' });
+
+      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { date: '2026-03-01' }, expect.any(Date));
+    });
+
+    it('passes undefined dueAt when date is not updated', async () => {
+      mockFindOwned.mockResolvedValue(mockExpense);
+      mockFindUsableCategory.mockResolvedValue({ id: 2 });
+      mockUpdate.mockResolvedValue(mockExpense);
+
+      await service.update('user-123', 'exp-123', { categoryId: 2 });
+
+      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { categoryId: 2 }, undefined);
     });
   });
 
