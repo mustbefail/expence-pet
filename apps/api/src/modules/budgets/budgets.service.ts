@@ -1,4 +1,4 @@
-import type { BudgetSummary, SetBudgetInput } from '@expense-pet/shared';
+import type { BudgetSummary, SetBudgetInput, SettleResponse } from '@expense-pet/shared';
 import { NotFoundError } from '@/shared/errors';
 import { honestyMultiplier, spendMultiplier } from './budgets.constants';
 import type { BudgetsRepository } from './budgets.repository';
@@ -29,6 +29,34 @@ export class BudgetsService {
     const budget = await this.repository.findByUserMonth(userId, month);
     if (!budget) throw new NotFoundError(`Budget for ${month} not found`);
     return this.repository.delete(userId, month);
+  }
+
+  async settleCompletedMonths(userId: string): Promise<SettleResponse> {
+    const budgets = await this.repository.list(userId);
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const settledMonths = await this.repository.findSettledMonths(userId);
+
+    const settled: Array<{ month: string; points: number }> = [];
+
+    for (const budget of budgets) {
+      if (budget.month >= currentMonth) continue;
+      if (settledMonths.has(budget.month)) continue;
+
+      const summary = await this.computeSummary(userId, budget.month);
+      if (!summary || summary.monthlyPoints <= 0) continue;
+
+      const credited = await this.repository.settleMonthAtomic(
+        userId,
+        budget.month,
+        summary.monthlyPoints,
+      );
+      if (credited) {
+        settled.push({ month: budget.month, points: summary.monthlyPoints });
+      }
+    }
+
+    const { points: newBalance } = await this.repository.getPoints(userId);
+    return { settled, newBalance };
   }
 
   async computeSummary(userId: string, month: string): Promise<BudgetSummary | null> {

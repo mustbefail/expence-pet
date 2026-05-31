@@ -5,10 +5,12 @@ import type {
 } from '@expense-pet/shared';
 import { computeReflectionDueAt } from '@/modules/reflection/reflection.constants';
 import type { Prisma } from '@/prisma/client';
-import { NotFoundError } from '@/shared/errors';
+import { BadRequestError, NotFoundError } from '@/shared/errors';
 import { paginate } from '@/shared/pagination';
 import { nextMonth } from '@/shared/utils';
 import type { ExpensesRepository } from './expenses.repository';
+
+const monthOf = (d: string) => d.slice(0, 7);
 
 export class ExpensesService {
   constructor(private repository: ExpensesRepository) {}
@@ -48,13 +50,25 @@ export class ExpensesService {
   }
 
   async create(userId: string, data: CreateExpenseInput) {
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    if (monthOf(data.date) < currentMonth) {
+      throw new BadRequestError('Cannot add or move an expense into a past month');
+    }
     await this.assertCategoryUsable(userId, data.categoryId);
     const dueAt = computeReflectionDueAt(new Date(data.date));
     return this.repository.create(userId, data, dueAt);
   }
 
   async update(userId: string, expenseId: string, data: UpdateExpenseInput) {
-    await this.getById(userId, expenseId);
+    const existing = await this.getById(userId, expenseId);
+
+    if (data.date) {
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const existingDateStr = existing.date.toISOString().slice(0, 10);
+      if (monthOf(data.date) < currentMonth && data.date !== existingDateStr) {
+        throw new BadRequestError('Cannot add or move an expense into a past month');
+      }
+    }
 
     if (data.categoryId) {
       await this.assertCategoryUsable(userId, data.categoryId);

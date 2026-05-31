@@ -9,6 +9,9 @@ const mockFindByUserMonth = vi.fn();
 const mockUpsert = vi.fn();
 const mockDelete = vi.fn();
 const mockAggregateMonth = vi.fn();
+const mockFindSettledMonths = vi.fn();
+const mockSettleMonthAtomic = vi.fn();
+const mockGetPoints = vi.fn();
 
 const mockRepository = {
   list: mockList,
@@ -16,6 +19,9 @@ const mockRepository = {
   upsert: mockUpsert,
   delete: mockDelete,
   aggregateMonth: mockAggregateMonth,
+  findSettledMonths: mockFindSettledMonths,
+  settleMonthAtomic: mockSettleMonthAtomic,
+  getPoints: mockGetPoints,
 } as unknown as BudgetsRepository;
 
 const mockBudget = {
@@ -218,6 +224,8 @@ describe('BudgetsService', () => {
       expect(mockList).not.toHaveBeenCalled();
       expect(mockUpsert).not.toHaveBeenCalled();
       expect(mockDelete).not.toHaveBeenCalled();
+      expect(mockSettleMonthAtomic).not.toHaveBeenCalled();
+      expect(mockGetPoints).not.toHaveBeenCalled();
     });
 
     it('handles null spent (no expenses) as 0', async () => {
@@ -228,6 +236,99 @@ describe('BudgetsService', () => {
 
       expect(result!.spent).toBe(0);
       expect(result!.spendMultiplier).toBe(1.5);
+    });
+  });
+
+  describe('settleCompletedMonths', () => {
+    const pastMonth1 = '2020-01';
+    const pastMonth2 = '2020-02';
+
+    const pastBudget1 = { ...mockBudget, month: pastMonth1 };
+    const pastBudget2 = { ...mockBudget, amount: '800.00', month: pastMonth2 };
+
+    beforeEach(() => {
+      mockGetPoints.mockResolvedValue({ points: 1000 });
+    });
+
+    it('settles only completed (month < current) unsettled months', async () => {
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const currentBudget = { ...mockBudget, month: currentMonth };
+
+      mockList.mockResolvedValue([pastBudget1, currentBudget]);
+      mockFindSettledMonths.mockResolvedValue(new Set<string>());
+      mockFindByUserMonth.mockResolvedValue({ ...mockBudget, amount: '500', month: pastMonth1 });
+      mockAggregateMonth.mockResolvedValue({ spent: 250, activeDays: 20 });
+      mockSettleMonthAtomic.mockResolvedValue(true);
+
+      const result = await service.settleCompletedMonths('user-1');
+
+      expect(mockSettleMonthAtomic).toHaveBeenCalledTimes(1);
+      expect(mockSettleMonthAtomic).toHaveBeenCalledWith('user-1', pastMonth1, expect.any(Number));
+      expect(result.settled).toHaveLength(1);
+      expect(result.settled[0].month).toBe(pastMonth1);
+      expect(result.newBalance).toBe(1000);
+    });
+
+    it('skips already-settled months', async () => {
+      mockList.mockResolvedValue([pastBudget1, pastBudget2]);
+      mockFindSettledMonths.mockResolvedValue(new Set([pastMonth1, pastMonth2]));
+
+      const result = await service.settleCompletedMonths('user-1');
+
+      expect(mockSettleMonthAtomic).not.toHaveBeenCalled();
+      expect(result.settled).toHaveLength(0);
+      expect(result.newBalance).toBe(1000);
+    });
+
+    it('skips months where settleMonthAtomic returns false (concurrent race)', async () => {
+      mockList.mockResolvedValue([pastBudget1]);
+      mockFindSettledMonths.mockResolvedValue(new Set<string>());
+      mockFindByUserMonth.mockResolvedValue({ ...mockBudget, amount: '500', month: pastMonth1 });
+      mockAggregateMonth.mockResolvedValue({ spent: 250, activeDays: 20 });
+      mockSettleMonthAtomic.mockResolvedValue(false);
+
+      const result = await service.settleCompletedMonths('user-1');
+
+      expect(result.settled).toHaveLength(0);
+      expect(result.newBalance).toBe(1000);
+    });
+
+    it('skips months where computeSummary returns null (no budget record)', async () => {
+      mockList.mockResolvedValue([pastBudget1]);
+      mockFindSettledMonths.mockResolvedValue(new Set<string>());
+      mockFindByUserMonth.mockResolvedValue(null);
+
+      const result = await service.settleCompletedMonths('user-1');
+
+      expect(mockSettleMonthAtomic).not.toHaveBeenCalled();
+      expect(result.settled).toHaveLength(0);
+    });
+
+    it('settles multiple unsettled past months and sums them', async () => {
+      mockList.mockResolvedValue([pastBudget1, pastBudget2]);
+      mockFindSettledMonths.mockResolvedValue(new Set<string>());
+      mockFindByUserMonth
+        .mockResolvedValueOnce({ ...mockBudget, amount: '500', month: pastMonth1 })
+        .mockResolvedValueOnce({ ...mockBudget, amount: '800', month: pastMonth2 });
+      mockAggregateMonth.mockResolvedValue({ spent: 400, activeDays: 20 });
+      mockSettleMonthAtomic.mockResolvedValue(true);
+      mockGetPoints.mockResolvedValue({ points: 2000 });
+
+      const result = await service.settleCompletedMonths('user-1');
+
+      expect(mockSettleMonthAtomic).toHaveBeenCalledTimes(2);
+      expect(result.settled).toHaveLength(2);
+      expect(result.newBalance).toBe(2000);
+    });
+
+    it('computeSummary never writes — settleMonthAtomic not called from it', async () => {
+      mockFindByUserMonth.mockResolvedValue({ ...mockBudget, amount: '500', month: '2020-01' });
+      mockAggregateMonth.mockResolvedValue({ spent: 250, activeDays: 20 });
+
+      await service.computeSummary('user-1', '2020-01');
+
+      expect(mockSettleMonthAtomic).not.toHaveBeenCalled();
+      expect(mockGetPoints).not.toHaveBeenCalled();
     });
   });
 });

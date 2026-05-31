@@ -64,6 +64,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
 
+      - name: Settlement integration check
+        run: cd apps/api && npm run check:settlement
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
       - name: Lint (Biome)
         run: npm run lint:ci
 

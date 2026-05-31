@@ -58,4 +58,33 @@ export class BudgetsRepository {
     });
     return { spent: totals._sum.amount, activeDays: activeDays.length };
   }
+
+  async findSettledMonths(userId: string) {
+    const rows = await this.prisma.monthlySettlement.findMany({
+      where: { userId },
+      select: { month: true },
+    });
+    return new Set(rows.map((r) => r.month));
+  }
+
+  async settleMonthAtomic(userId: string, month: string, points: number): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.monthlySettlement.createMany({
+        data: [{ userId, month, points }],
+        skipDuplicates: true,
+      });
+      if (count === 1) {
+        await tx.user.update({ where: { id: userId }, data: { points: { increment: points } } });
+        return true;
+      }
+      return false;
+    });
+  }
+
+  async getPoints(userId: string) {
+    return this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { points: true },
+    });
+  }
 }

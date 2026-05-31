@@ -30,3 +30,10 @@ export const budgetSummarySchema = z.object({
 });
 
 export type BudgetSummary = z.infer<typeof budgetSummarySchema>;
+
+export const settleResponseSchema = z.object({
+  settled: z.array(z.object({ month: z.string(), points: z.number().int() })),
+  newBalance: z.number().int().nonnegative(),
+});
+
+export type SettleResponse = z.infer<typeof settleResponseSchema>;

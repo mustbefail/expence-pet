@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotFoundError } from '@/shared/errors';
+import { BadRequestError, NotFoundError } from '@/shared/errors';
 import type { ExpensesRepository } from '../expenses.repository';
 import { ExpensesService } from '../expenses.service';
 
@@ -21,12 +21,21 @@ const mockRepository = {
   delete: mockDelete,
 } as unknown as ExpensesRepository;
 
+const currentMonth = new Date().toISOString().slice(0, 7);
+const currentDateStr = `${currentMonth}-15`;
+const pastDateStr = '2020-01-15';
+
 const mockExpense = {
   id: 'exp-123',
   amount: '100.00',
   description: 'Test',
-  date: new Date('2026-02-01'),
+  date: new Date(`${currentDateStr}T00:00:00.000Z`),
   category: { id: 1, title: 'Їжа' },
+};
+
+const pastMockExpense = {
+  ...mockExpense,
+  date: new Date(`${pastDateStr}T00:00:00.000Z`),
 };
 
 describe('ExpensesService', () => {
@@ -59,7 +68,7 @@ describe('ExpensesService', () => {
       mockFindMany.mockResolvedValue([]);
       mockCount.mockResolvedValue(0);
 
-      await service.list('user-123', { month: '2026-02', page: 1, limit: 20 });
+      await service.list('user-123', { month: currentMonth, page: 1, limit: 20 });
 
       expect(mockFindMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -111,20 +120,29 @@ describe('ExpensesService', () => {
   });
 
   describe('create', () => {
+    it('throws BadRequestError if date is in a past month', async () => {
+      await expect(
+        service.create('user-123', { categoryId: 1, amount: 100, date: pastDateStr }),
+      ).rejects.toThrow(BadRequestError);
+
+      expect(mockFindUsableCategory).not.toHaveBeenCalled();
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundError if category not usable by user', async () => {
       mockFindUsableCategory.mockResolvedValue(null);
 
       await expect(
-        service.create('user-123', { categoryId: 1, amount: 100, date: '2026-02-01' }),
+        service.create('user-123', { categoryId: 1, amount: 100, date: currentDateStr }),
       ).rejects.toThrow(NotFoundError);
 
       expect(mockCreate).not.toHaveBeenCalled();
     });
 
-    it('creates expense for an owned or default category', async () => {
+    it('creates expense for an owned or default category in current month', async () => {
       mockFindUsableCategory.mockResolvedValue({ id: 1 });
       mockCreate.mockResolvedValue(mockExpense);
-      const data = { categoryId: 1, amount: 100, date: '2026-02-01' };
+      const data = { categoryId: 1, amount: 100, date: currentDateStr };
 
       const result = await service.create('user-123', data);
 
@@ -175,13 +193,14 @@ describe('ExpensesService', () => {
       expect(mockUpdate).toHaveBeenCalledWith('exp-123', { categoryId: 2 }, undefined);
     });
 
-    it('passes computed dueAt when date is updated', async () => {
+    it('passes computed dueAt when date is updated to current month', async () => {
       mockFindOwned.mockResolvedValue(mockExpense);
       mockUpdate.mockResolvedValue(mockExpense);
 
-      await service.update('user-123', 'exp-123', { date: '2026-03-01' });
+      const newDate = `${currentMonth}-20`;
+      await service.update('user-123', 'exp-123', { date: newDate });
 
-      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { date: '2026-03-01' }, expect.any(Date));
+      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { date: newDate }, expect.any(Date));
     });
 
     it('passes undefined dueAt when date is not updated', async () => {
@@ -192,6 +211,44 @@ describe('ExpensesService', () => {
       await service.update('user-123', 'exp-123', { categoryId: 2 });
 
       expect(mockUpdate).toHaveBeenCalledWith('exp-123', { categoryId: 2 }, undefined);
+    });
+
+    it('throws BadRequestError when moving date into a past month', async () => {
+      mockFindOwned.mockResolvedValue(mockExpense);
+
+      await expect(service.update('user-123', 'exp-123', { date: pastDateStr })).rejects.toThrow(
+        BadRequestError,
+      );
+
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('throws BadRequestError when moving date within a past month (different day)', async () => {
+      mockFindOwned.mockResolvedValue(pastMockExpense);
+
+      await expect(service.update('user-123', 'exp-123', { date: '2020-01-20' })).rejects.toThrow(
+        BadRequestError,
+      );
+
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('allows amount-only edit of an existing past expense (no date change)', async () => {
+      mockFindOwned.mockResolvedValue(pastMockExpense);
+      mockUpdate.mockResolvedValue({ ...pastMockExpense, amount: '200.00' });
+
+      await service.update('user-123', 'exp-123', { amount: 200 });
+
+      expect(mockUpdate).toHaveBeenCalled();
+    });
+
+    it('allows re-sending the identical date for a past expense', async () => {
+      mockFindOwned.mockResolvedValue(pastMockExpense);
+      mockUpdate.mockResolvedValue(pastMockExpense);
+
+      await service.update('user-123', 'exp-123', { date: pastDateStr });
+
+      expect(mockUpdate).toHaveBeenCalledWith('exp-123', { date: pastDateStr }, expect.any(Date));
     });
   });
 

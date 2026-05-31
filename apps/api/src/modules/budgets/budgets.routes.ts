@@ -1,4 +1,9 @@
-import { budgetSchema, budgetSummarySchema, setBudgetSchema } from '@expense-pet/shared';
+import {
+  budgetSchema,
+  budgetSummarySchema,
+  setBudgetSchema,
+  settleResponseSchema,
+} from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { BudgetsRepository } from './budgets.repository';
@@ -66,4 +71,8 @@ export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
       return { budget };
     },
   );
+
+  app.post('/settle', { schema: { response: { 200: settleResponseSchema } } }, async (request) => {
+    return service.settleCompletedMonths(request.userId);
+  });
 };
