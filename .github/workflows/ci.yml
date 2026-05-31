@@ -54,6 +54,16 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
 
+      - name: Seed catalog
+        run: cd apps/api && npm run db:seed
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+      - name: Drift guard
+        run: cd apps/api && npm run check:shop
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
       - name: Lint (Biome)
         run: npm run lint:ci
 

@@ -19,6 +19,16 @@ export const agentOutfitOptions = [
   'VINTAGE',
 ] as const;
 
+export const agentBackgroundOptions = [
+  'MEADOW',
+  'CITY_NIGHT',
+  'SPACE',
+  'COZY_ROOM',
+  'BEACH',
+] as const;
+
+export const agentSoundOptions = ['CLASSIC', 'LOFI', 'NATURE', 'RETRO'] as const;
+
 export const userSafeSchema = z.object({
   id: z.uuid(),
   name: z.string().max(100),
@@ -34,6 +44,8 @@ export const agentSchema = z.object({
   agentName: z.string().max(50).nullable(),
   agentGender: z.enum(agentGenderOptions),
   agentOutfit: z.enum(agentOutfitOptions),
+  agentBackground: z.enum(agentBackgroundOptions).nullable(),
+  agentSound: z.enum(agentSoundOptions).nullable(),
 });
 
 export const updateAgentSchema = z.object({

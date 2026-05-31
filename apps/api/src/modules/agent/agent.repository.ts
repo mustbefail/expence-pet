@@ -7,6 +7,8 @@ const agentSelect = {
   agentName: true,
   agentGender: true,
   agentOutfit: true,
+  agentBackground: true,
+  agentSound: true,
 };
 
 export class AgentRepository {

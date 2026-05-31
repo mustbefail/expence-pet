@@ -18,6 +18,7 @@
     "check:analytics": "tsx --env-file=.env scripts/analytics-integration-check.ts",
     "check:reflection": "tsx --env-file=.env scripts/reflection-integration-check.ts",
     "check:advisor": "tsx --env-file=.env scripts/advisor-smoke-check.ts",
+    "check:shop": "tsx --env-file=.env scripts/shop-integration-check.ts",
     "postinstall": "prisma generate || true"
   },
   "dependencies": {

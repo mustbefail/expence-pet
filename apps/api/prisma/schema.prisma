@@ -43,6 +43,34 @@ enum AgentOutfit {
   VINTAGE
 }
 
+enum ShopItemType {
+  SKIN
+  BACKGROUND
+  SOUND
+}
+
+enum Rarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+enum AgentBackground {
+  MEADOW
+  CITY_NIGHT
+  SPACE
+  COZY_ROOM
+  BEACH
+}
+
+enum AgentSound {
+  CLASSIC
+  LOFI
+  NATURE
+  RETRO
+}
+
 enum ExpenseImpression {
   NEEDED
   IMPULSE
@@ -83,7 +111,9 @@ model User {
   aiPersonality AiPersonality @default(FRIENDLY)
   agentName     String?       @map("agent_name")
   agentGender   AgentGender   @default(FEMALE) @map("agent_gender")
-  agentOutfit   AgentOutfit   @default(DEFAULT) @map("agent_outfit")
+  agentOutfit       AgentOutfit       @default(DEFAULT) @map("agent_outfit")
+  agentBackground   AgentBackground?  @map("agent_background")
+  agentSound        AgentSound?       @map("agent_sound")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -93,6 +123,8 @@ model User {
   aiObservations  AiObservation[]
   categories      Category[]
   purchaseAdvices PurchaseAdvice[]
+  inventory       InventoryItem[]
+  settlements     MonthlySettlement[]
 
   @@map("users")
 }
@@ -209,4 +241,47 @@ model ExpenseReflection {
 
   @@index([dueAt, answeredAt])
   @@map("expense_reflections")
+}
+
+model ShopItem {
+  id          String        @id @default(uuid())
+  type        ShopItemType
+  rarity      Rarity
+  name        String
+  description String
+  pricePoints Int           @map("price_points")
+  assetValue  String?       @map("asset_value")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  inventory InventoryItem[]
+
+  @@map("shop_items")
+}
+
+model InventoryItem {
+  id      String   @id @default(uuid())
+  userId  String   @map("user_id")
+  itemId  String   @map("item_id")
+  ownedAt DateTime @default(now()) @map("owned_at")
+  equipped Boolean @default(false)
+
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item ShopItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, itemId])
+  @@index([userId, equipped])
+  @@map("inventory_items")
+}
+
+model MonthlySettlement {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  month     String
+  points    Int
+  settledAt DateTime @default(now()) @map("settled_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
+  @@map("monthly_settlements")
 }
