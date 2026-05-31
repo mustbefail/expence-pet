@@ -33,6 +33,13 @@ const errorHandlerPlugin: FastifyPluginAsyncZod = async (app) => {
       return reply.code(429).send(err);
     }
 
+    if (typeof err.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 500) {
+      return reply.status(err.statusCode).send({
+        error: err.code ?? 'BAD_REQUEST',
+        message: err.message,
+      });
+    }
+
     request.log.error(err);
     return reply.status(500).send({
       error: 'INTERNAL_ERROR',

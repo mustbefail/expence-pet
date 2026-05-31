@@ -17,7 +17,7 @@ const apiBase = process.env.NEXT_PUBLIC_API_URL ?? '/api';
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
-  headers.set('Content-Type', 'application/json');
+  if (init.body != null) headers.set('Content-Type', 'application/json');
 
   const res = await fetch(`${apiBase}${path}`, {
     ...init,
@@ -37,7 +37,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
       const retryHeaders = new Headers(init.headers);
       retryHeaders.set('Authorization', `Bearer ${newToken}`);
-      retryHeaders.set('Content-Type', 'application/json');
+      if (init.body != null) retryHeaders.set('Content-Type', 'application/json');
       const retryRes = await fetch(`${apiBase}${path}`, {
         ...init,
         credentials: 'include',

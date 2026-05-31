@@ -69,6 +69,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
 
+      - name: HTTP smoke check
+        run: cd apps/api && npm run check:http
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          JWT_SECRET: test-secret-that-is-at-least-32-chars-long
+          JWT_REFRESH_SECRET: test-refresh-secret-at-least-32-chars
+          DEEPSEEK_API_KEY: ci-dummy-unused-by-http-smoke
+          NODE_ENV: test
+
       - name: Lint (Biome)
         run: npm run lint:ci
 

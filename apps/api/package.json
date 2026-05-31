@@ -20,6 +20,7 @@
     "check:advisor": "tsx --env-file-if-exists=.env scripts/advisor-smoke-check.ts",
     "check:shop": "tsx --env-file-if-exists=.env scripts/shop-integration-check.ts",
     "check:settlement": "tsx --env-file-if-exists=.env scripts/settlement-integration-check.ts",
+    "check:http": "tsx --env-file-if-exists=.env scripts/http-smoke-check.ts",
     "postinstall": "prisma generate || true"
   },
   "dependencies": {
