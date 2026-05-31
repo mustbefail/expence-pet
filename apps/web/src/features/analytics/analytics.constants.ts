@@ -1,9 +1,10 @@
-export type AnalyticsTabKey = 'overview' | 'categories' | 'trends';
+export type AnalyticsTabKey = 'overview' | 'categories' | 'trends' | 'regret';
 
 export const ANALYTICS_TABS: { key: AnalyticsTabKey; label: string }[] = [
   { key: 'overview', label: 'Огляд' },
   { key: 'categories', label: 'Категорії' },
   { key: 'trends', label: 'Тренди' },
+  { key: 'regret', label: 'Жаль' },
 ];
 
 export const DEFAULT_ANALYTICS_TAB: AnalyticsTabKey = 'overview';
@@ -34,4 +35,13 @@ export const DONUT_COLORS = [
   'var(--color-rarity-rare)',
   'var(--color-rarity-epic)',
   'var(--color-text-muted)',
+];
+
+export const REGRET_BUCKETS: { maxPct: number; intensity: number; darkText: boolean }[] = [
+  { maxPct: 0, intensity: 0, darkText: true },
+  { maxPct: 20, intensity: 12, darkText: true },
+  { maxPct: 40, intensity: 28, darkText: true },
+  { maxPct: 60, intensity: 45, darkText: true },
+  { maxPct: 80, intensity: 65, darkText: false },
+  { maxPct: 100, intensity: 85, darkText: false },
 ];

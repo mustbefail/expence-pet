@@ -1,6 +1,7 @@
 import type {
   AnalyticsActivityResponse,
   AnalyticsCategoriesResponse,
+  AnalyticsRegret,
   AnalyticsSummary,
   AnalyticsTrendsResponse,
 } from '@expense-pet/shared';
@@ -13,6 +14,7 @@ export const analyticsKeys = {
   categories: (month: string) => ['analytics', 'categories', month] as const,
   trends: (from?: string, to?: string) => ['analytics', 'trends', from, to] as const,
   activity: (from: string, to: string) => ['analytics', 'activity', from, to] as const,
+  regret: (from?: string, to?: string) => ['analytics', 'regret', from, to] as const,
 };
 
 export function useAnalyticsSummary(month: string, enabled = true) {
@@ -58,5 +60,19 @@ export function useAnalyticsActivity(from: string, to: string, enabled = true) {
         .get<AnalyticsActivityResponse>(`/analytics/activity?from=${from}&to=${to}`)
         .then((r) => r.activity),
     enabled: enabled && !!from && !!to,
+  });
+}
+
+export function useAnalyticsRegret(from?: string, to?: string, enabled = true) {
+  return useQuery({
+    queryKey: analyticsKeys.regret(from, to),
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (from) q.set('from', from);
+      if (to) q.set('to', to);
+      const s = q.toString();
+      return http.get<AnalyticsRegret>(`/analytics/regret${s ? `?${s}` : ''}`);
+    },
+    enabled,
   });
 }

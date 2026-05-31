@@ -8,12 +8,14 @@ import { AnalyticsTabs } from './analytics-tabs';
 import { CategoriesSection } from './categories-section';
 import { ExportSection } from './export-section';
 import { OverviewSection } from './overview-section';
+import { RegretSection } from './regret-section';
 import { TrendsSection } from './trends-section';
 
 const SECTIONS: Record<AnalyticsTabKey, () => ReactNode> = {
   overview: () => <OverviewSection />,
   categories: () => <CategoriesSection />,
   trends: () => <TrendsSection />,
+  regret: () => <RegretSection />,
 };
 
 export function AnalyticsPage() {
