@@ -33,7 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'dashboard', href: '/', label: 'Головна', icon: IconHome, enabled: true },
       { id: 'expenses', href: '/expenses', label: 'Витрати', icon: IconList, enabled: true },
       { id: 'budgets', href: '/budgets', label: 'Бюджет', icon: IconWallet, enabled: true },
-      { id: 'analytics', href: '/analytics', label: 'Аналітика', icon: IconChart, enabled: false },
+      { id: 'analytics', href: '/analytics', label: 'Аналітика', icon: IconChart, enabled: true },
     ],
   },
   {

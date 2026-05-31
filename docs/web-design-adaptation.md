@@ -726,8 +726,6 @@ Critic fictional-mitigation callout — specify exact rule:
 - `apps/web/src/features/analytics/components/analytics-tabs.tsx`
 - `apps/web/src/features/analytics/components/category-breakdown-section.tsx`
 - `apps/web/src/features/analytics/components/trend-section.tsx`
-- `apps/web/src/features/analytics/components/regret-section.tsx`
-- `apps/web/src/features/analytics/components/regret-heatmap.tsx` — feature-internal
 - `apps/web/src/features/analytics/components/activity-heatmap.tsx`
 - `apps/web/src/features/analytics/components/donut-chart.tsx` — recharts wrapper
 - `apps/web/src/features/analytics/components/line-chart.tsx` — recharts wrapper
@@ -738,12 +736,13 @@ Critic fictional-mitigation callout — specify exact rule:
 - Tests: regret-heatmap data binding, donut-chart props mapping
 
 **Acceptance:**
-- [ ] `/analytics` route з 4 tabs (overview/categories/trends/regret)
-- [ ] RegretHeatmap читає real data, hover tooltips працюють
+- [ ] `/analytics` route з 3 tabs (overview/categories/trends)
 - [ ] CSV export downloadable file
 - [ ] Bundle delta після додавання recharts charts ≤ +20kb gzip
 - [ ] `aria-label` на чартах + data-table fallback
-- [ ] `npm run typecheck && lint && build && test` pass
+- [ ] `npm run typecheck && lint && build` pass
+
+> **Regret deferred to post-reflection.** Regret-таб і `regret-heatmap.tsx`/`regret-section.tsx` поза обсягом до появи reflection-модуля (немає `ExpenseReflection`). Web не має тест-раннера — `npm run test` викреслено.
 
 ### Phase 7 — **Agent + Observations** (`/agent`, `/agent/observations`)
 
