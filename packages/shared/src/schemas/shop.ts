@@ -5,7 +5,7 @@ export const shopItemTypeOptions = ['SKIN', 'BACKGROUND', 'SOUND'] as const;
 export const rarityOptions = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const;
 
 export const shopItemSchema = z.object({
-  id: z.uuid(),
+  id: z.string(),
   type: z.enum(shopItemTypeOptions),
   rarity: z.enum(rarityOptions),
   name: z.string().max(100),
@@ -20,7 +20,7 @@ export const shopCatalogResponse = z.object({
 });
 
 export const inventoryItemSchema = z.object({
-  itemId: z.uuid(),
+  itemId: z.string(),
   ownedAt: z.string(),
   equipped: z.boolean(),
 });
@@ -30,7 +30,7 @@ export const inventoryResponse = z.object({
 });
 
 export const buyItemSchema = z.object({
-  itemId: z.uuid(),
+  itemId: z.string().min(1),
 });
 
 export const buyItemResponse = z.object({
@@ -39,7 +39,7 @@ export const buyItemResponse = z.object({
 });
 
 export const equipItemSchema = z.object({
-  itemId: z.uuid(),
+  itemId: z.string().min(1),
   equip: z.boolean(),
 });
 
