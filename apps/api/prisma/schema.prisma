@@ -43,6 +43,30 @@ enum AgentOutfit {
   VINTAGE
 }
 
+enum ExpenseImpression {
+  NEEDED
+  IMPULSE
+  REWARD
+  NEUTRAL
+}
+
+enum AdviceVerdict {
+  CAUTION
+  OK
+}
+
+enum AdviceOutcome {
+  PENDING
+  BOUGHT
+  WITHHELD
+}
+
+enum ReflectionSentiment {
+  SATISFIED
+  NEUTRAL
+  REGRET
+}
+
 model User {
   id            String        @id @default(uuid())
   email         String        @unique
@@ -64,27 +88,31 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  expenses       Expense[]
-  budgets        Budget[]
-  aiObservations AiObservation[]
-  categories     Category[]
+  expenses        Expense[]
+  budgets         Budget[]
+  aiObservations  AiObservation[]
+  categories      Category[]
+  purchaseAdvices PurchaseAdvice[]
 
   @@map("users")
 }
 
 model Expense {
-  id          String   @id @default(uuid())
-  userId      String   @map("user_id")
-  amount      Decimal  @db.Decimal(10, 2)
-  categoryId  Int      @map("category_id")
+  id          String             @id @default(uuid())
+  userId      String             @map("user_id")
+  amount      Decimal            @db.Decimal(10, 2)
+  categoryId  Int                @map("category_id")
   description String?
-  date        DateTime @db.Date
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  date        DateTime           @db.Date
+  impression  ExpenseImpression?
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   Category   @relation(fields: [categoryId], references: [id])
-  aiComments AiComment?
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     Category           @relation(fields: [categoryId], references: [id])
+  aiComments   AiComment?
+  reflection   ExpenseReflection?
+  linkedAdvice PurchaseAdvice?
 
   @@index([userId, date])
   @@index([userId, categoryId])
@@ -111,8 +139,9 @@ model Category {
   userId String? @map("user_id")
   isBase Boolean @default(false) @map("is_base")
 
-  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expenses Expense[]
+  user            User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses        Expense[]
+  purchaseAdvices PurchaseAdvice[]
 
   @@unique([userId, title])
   @@index([userId])
@@ -144,4 +173,40 @@ model AiObservation {
   @@index([userId, tag])
   @@index([lastTriggeredAt])
   @@map("ai_observations")
+}
+
+model PurchaseAdvice {
+  id              String        @id @default(uuid())
+  userId          String        @map("user_id")
+  amount          Decimal       @db.Decimal(10, 2)
+  categoryId      Int           @map("category_id")
+  description     String?
+  adviceText      String        @map("advice_text")
+  verdict         AdviceVerdict
+  outcome         AdviceOutcome @default(PENDING)
+  linkedExpenseId String?       @unique @map("linked_expense_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  resolvedAt      DateTime?     @map("resolved_at")
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id])
+  linkedExpense Expense? @relation(fields: [linkedExpenseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, outcome])
+  @@map("purchase_advices")
+}
+
+model ExpenseReflection {
+  id         String               @id @default(uuid())
+  expenseId  String               @unique @map("expense_id")
+  sentiment  ReflectionSentiment?
+  dueAt      DateTime             @db.Timestamptz(3) @map("due_at")
+  answeredAt DateTime?            @map("answered_at")
+  createdAt  DateTime             @default(now()) @map("created_at")
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([dueAt, answeredAt])
+  @@map("expense_reflections")
 }

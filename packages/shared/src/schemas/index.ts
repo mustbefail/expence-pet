@@ -4,5 +4,6 @@ export * from './auth';
 export * from './budget';
 export * from './category';
 export * from './expense';
+export * from './reflection';
 export * from './user';
 export * from './utils';
