@@ -1,6 +1,7 @@
 import type { SetBudgetInput } from '@expense-pet/shared';
 import type { PrismaClient } from '@/prisma/client';
 import { handlePrismaError } from '@/shared/prisma-error';
+import { monthRangeUTC } from '@/shared/utils';
 
 const budgetSelect = {
   id: true,
@@ -43,5 +44,18 @@ export class BudgetsRepository {
     return this.prisma.budget
       .delete({ where: { userId_month: { userId, month } }, select: budgetSelect })
       .catch(handlePrismaError);
+  }
+
+  async aggregateMonth(userId: string, month: string) {
+    const range = monthRangeUTC(month);
+    const totals = await this.prisma.expense.aggregate({
+      where: { userId, date: range },
+      _sum: { amount: true },
+    });
+    const activeDays = await this.prisma.expense.groupBy({
+      by: ['date'],
+      where: { userId, date: range },
+    });
+    return { spent: totals._sum.amount, activeDays: activeDays.length };
   }
 }

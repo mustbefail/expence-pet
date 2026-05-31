@@ -1,4 +1,4 @@
-import { budgetSchema, setBudgetSchema } from '@expense-pet/shared';
+import { budgetSchema, budgetSummarySchema, setBudgetSchema } from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { BudgetsRepository } from './budgets.repository';
@@ -11,6 +11,7 @@ const monthParamsSchema = z.object({
 const budgetResponse = z.object({ budget: budgetSchema });
 const budgetNullableResponse = z.object({ budget: budgetSchema.nullable() });
 const budgetsResponse = z.object({ budgets: z.array(budgetSchema) });
+const summaryResponse = z.object({ summary: budgetSummarySchema.nullable() });
 
 export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
   const repository = new BudgetsRepository(app.prisma);
@@ -29,6 +30,15 @@ export const budgetRoutes: FastifyPluginAsyncZod = async (app) => {
     const budgets = await service.list(request.userId);
     return { budgets };
   });
+
+  app.get(
+    '/:month/summary',
+    { schema: { params: monthParamsSchema, response: { 200: summaryResponse } } },
+    async (request) => {
+      const summary = await service.computeSummary(request.userId, request.params.month);
+      return { summary };
+    },
+  );
 
   app.get(
     '/:month',
