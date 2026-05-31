@@ -1,4 +1,12 @@
-import { inventoryResponse, shopCatalogResponse, shopItemSchema } from '@expense-pet/shared';
+import {
+  buyItemResponse,
+  buyItemSchema,
+  equipItemResponse,
+  equipItemSchema,
+  inventoryResponse,
+  shopCatalogResponse,
+  shopItemSchema,
+} from '@expense-pet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { paramsSchema } from '@/shared/schema';
@@ -30,4 +38,20 @@ export const shopRoutes: FastifyPluginAsyncZod = async (app) => {
     app.log.info(`Retrieved ${result.items.length} inventory items for user ${request.userId}`);
     return result;
   });
+
+  app.post(
+    '/buy',
+    { schema: { body: buyItemSchema, response: { 200: buyItemResponse } } },
+    async (request) => {
+      return service.buy(request.userId, request.body.itemId);
+    },
+  );
+
+  app.patch(
+    '/equip',
+    { schema: { body: equipItemSchema, response: { 200: equipItemResponse } } },
+    async (request) => {
+      return service.equip(request.userId, request.body.itemId, request.body.equip);
+    },
+  );
 };
