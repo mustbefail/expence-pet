@@ -1,44 +1,22 @@
 'use client';
 
-import { EmptyState, PageHeader, Spinner } from '@/shared/ui';
-import { usePendingChecks } from '../api';
-import { PendingCheckCard } from './pending-check-card';
+import { useState } from 'react';
+import { PageHeader } from '@/shared/ui';
+import { DEFAULT_REFLECTIONS_TAB, type ReflectionsTabKey } from '../reflections.constants';
+import { AdvisorSection } from './advisor-section';
+import { InboxSection } from './inbox-section';
+import { ReflectionTabs } from './reflection-tabs';
 
 export function ReflectionsPage() {
-  const { data: checks, isLoading, isError, refetch } = usePendingChecks();
+  const [tab, setTab] = useState<ReflectionsTabKey>(DEFAULT_REFLECTIONS_TAB);
 
   return (
     <div className="space-y-6">
       <PageHeader title="Рефлексії" />
 
-      {isLoading && (
-        <div className="flex h-48 items-center justify-center">
-          <Spinner size="lg" />
-        </div>
-      )}
+      <ReflectionTabs active={tab} onChange={setTab} />
 
-      {isError && (
-        <EmptyState
-          title="Щось пішло не так"
-          description="Не вдалося завантажити рефлексії. Спробуй ще раз."
-          action={{ label: 'Спробувати ще раз', onClick: () => refetch() }}
-        />
-      )}
-
-      {!isLoading && !isError && checks?.length === 0 && (
-        <EmptyState
-          title="Немає покупок для оцінки"
-          description="Тут зʼявляться покупки, які потребують твоєї оцінки через деякий час після здійснення."
-        />
-      )}
-
-      {!isLoading && !isError && checks && checks.length > 0 && (
-        <div className="space-y-4">
-          {checks.map((check) => (
-            <PendingCheckCard key={check.id} check={check} />
-          ))}
-        </div>
-      )}
+      {tab === 'advisor' ? <AdvisorSection /> : <InboxSection />}
     </div>
   );
 }
