@@ -68,7 +68,7 @@ describe('AnalyticsService', () => {
   });
 
   describe('summary', () => {
-    it('returns "0" total and null topCategory for an empty month', async () => {
+    it('returns "0.00" total and null topCategory for an empty month', async () => {
       mockSummaryByMonth.mockResolvedValue({
         totalSpent: null,
         expenseCount: 0,
@@ -80,7 +80,7 @@ describe('AnalyticsService', () => {
       const result = await service.summary('user-1', '2026-02');
 
       expect(result).toEqual({
-        totalSpent: '0',
+        totalSpent: '0.00',
         expenseCount: 0,
         daysActive: 0,
         topCategory: null,
@@ -110,7 +110,7 @@ describe('AnalyticsService', () => {
   });
 
   describe('trends', () => {
-    it('gap-fills each month in the range with "0" spent and null budget', async () => {
+    it('gap-fills each month in the range with "0.00" spent and null budget', async () => {
       mockTrendsByRange.mockResolvedValue({
         rows: [{ month: '2026-01', spent: '300.00' }],
         budgets: [{ month: '2026-01', amount: decimal('400.00') }],
@@ -123,7 +123,7 @@ describe('AnalyticsService', () => {
 
       expect(result).toEqual([
         { month: '2026-01', spent: '300.00', budget: '400.00' },
-        { month: '2026-02', spent: '0', budget: null },
+        { month: '2026-02', spent: '0.00', budget: null },
       ]);
     });
   });

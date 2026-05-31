@@ -96,7 +96,7 @@ export class AnalyticsService {
       const budget = budgetByMonth.get(month);
       return {
         month,
-        spent: spent !== undefined ? toAmount(spent) : '0',
+        spent: toAmount(spent),
         budget: budget !== undefined ? toAmount(budget) : null,
       };
     });
@@ -119,7 +119,7 @@ export class AnalyticsService {
     }
 
     return {
-      totalSpent: expenseCount > 0 ? toAmount(totalSpent) : '0',
+      totalSpent: toAmount(totalSpent),
       expenseCount,
       daysActive,
       topCategory: top
