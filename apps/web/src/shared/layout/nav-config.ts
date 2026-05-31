@@ -39,7 +39,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Гра',
     items: [
-      { id: 'shop', href: '/shop', label: 'Магазин', icon: IconShop, enabled: false },
+      { id: 'shop', href: '/shop', label: 'Магазин', icon: IconShop, enabled: true },
       { id: 'inventory', href: '/inventory', label: 'Інвентар', icon: IconBox, enabled: false },
     ],
   },
