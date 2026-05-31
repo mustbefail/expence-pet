@@ -7,12 +7,14 @@ const mockCategoriesByMonth = vi.fn();
 const mockActivityByRange = vi.fn();
 const mockTrendsByRange = vi.fn();
 const mockSummaryByMonth = vi.fn();
+const mockRegretByRange = vi.fn();
 
 const mockRepository = {
   categoriesByMonth: mockCategoriesByMonth,
   activityByRange: mockActivityByRange,
   trendsByRange: mockTrendsByRange,
   summaryByMonth: mockSummaryByMonth,
+  regretByRange: mockRegretByRange,
 } as unknown as AnalyticsRepository;
 
 const decimal = (value: string) => new Prisma.Decimal(value);
@@ -140,6 +142,145 @@ describe('AnalyticsService', () => {
       const result = await service.activity('user-1', from, to);
 
       expect(result).toEqual([{ date: '2026-02-03', count: 2, total: '75.50' }]);
+    });
+  });
+
+  describe('regret', () => {
+    const from = new Date(Date.UTC(2026, 3, 1));
+    const to = new Date(Date.UTC(2026, 5, 1));
+
+    it('computes regretPct as answered-only ratio rounded to integer', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          {
+            categoryId: 3,
+            month: '2026-04',
+            answeredTotal: decimal('1500.00'),
+            regretTotal: decimal('900.00'),
+          },
+        ],
+        titles: new Map([[3, 'Шопінг']]),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.months).toEqual(['2026-04', '2026-05']);
+      expect(result.rows).toEqual([
+        {
+          categoryId: 3,
+          title: 'Шопінг',
+          cells: {
+            '2026-04': { regretPct: 60, regretTotal: '900.00', answeredTotal: '1500.00' },
+          },
+        },
+      ]);
+    });
+
+    it('treats null regretTotal as 0 and returns regretPct 0', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          { categoryId: 5, month: '2026-04', answeredTotal: decimal('200.00'), regretTotal: null },
+        ],
+        titles: new Map([[5, 'Food']]),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.rows[0].cells['2026-04']).toEqual({
+        regretPct: 0,
+        regretTotal: '0.00',
+        answeredTotal: '200.00',
+      });
+    });
+
+    it('rounds regretPct correctly (1/3 → 33)', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          {
+            categoryId: 1,
+            month: '2026-04',
+            answeredTotal: decimal('300.00'),
+            regretTotal: decimal('100.00'),
+          },
+        ],
+        titles: new Map([[1, 'Misc']]),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.rows[0].cells['2026-04'].regretPct).toBe(33);
+    });
+
+    it('sorts rows by categoryId ascending', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          {
+            categoryId: 7,
+            month: '2026-04',
+            answeredTotal: decimal('100.00'),
+            regretTotal: decimal('50.00'),
+          },
+          {
+            categoryId: 2,
+            month: '2026-04',
+            answeredTotal: decimal('200.00'),
+            regretTotal: decimal('100.00'),
+          },
+        ],
+        titles: new Map([
+          [7, 'Seven'],
+          [2, 'Two'],
+        ]),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.rows.map((r) => r.categoryId)).toEqual([2, 7]);
+    });
+
+    it('falls back to placeholder title when category title is missing', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          {
+            categoryId: 9,
+            month: '2026-04',
+            answeredTotal: decimal('100.00'),
+            regretTotal: decimal('50.00'),
+          },
+        ],
+        titles: new Map(),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.rows[0].title).toBe('Без назви');
+    });
+
+    it('returns empty rows and full month list when no data', async () => {
+      mockRegretByRange.mockResolvedValue({ rows: [], titles: new Map() });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(result.months).toEqual(['2026-04', '2026-05']);
+      expect(result.rows).toEqual([]);
+    });
+
+    it('only includes months with answered reflections in cells', async () => {
+      mockRegretByRange.mockResolvedValue({
+        rows: [
+          {
+            categoryId: 3,
+            month: '2026-04',
+            answeredTotal: decimal('500.00'),
+            regretTotal: decimal('250.00'),
+          },
+        ],
+        titles: new Map([[3, 'Шопінг']]),
+      });
+
+      const result = await service.regret('user-1', from, to);
+
+      expect(Object.keys(result.rows[0].cells)).toEqual(['2026-04']);
     });
   });
 });

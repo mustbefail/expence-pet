@@ -1,6 +1,7 @@
 import {
   analyticsActivityResponse,
   analyticsCategoriesResponse,
+  analyticsRegretResponse,
   analyticsSummary,
   analyticsTrendsResponse,
 } from '@expense-pet/shared';
@@ -65,6 +66,20 @@ export const analyticsRoutes: FastifyPluginAsyncZod = async (app) => {
       const toDate = to ? monthRangeUTC(to).lt : new Date(Date.UTC(year, month + 1, 1));
       const trends = await service.trends(request.userId, fromDate, toDate);
       return { trends };
+    },
+  );
+
+  app.get(
+    '/regret',
+    { schema: { querystring: trendsQuerySchema, response: { 200: analyticsRegretResponse } } },
+    async (request) => {
+      const { from, to } = request.query;
+      const now = new Date();
+      const year = now.getUTCFullYear();
+      const month = now.getUTCMonth();
+      const fromDate = from ? monthRangeUTC(from).gte : new Date(Date.UTC(year, month - 5, 1));
+      const toDate = to ? monthRangeUTC(to).lt : new Date(Date.UTC(year, month + 1, 1));
+      return service.regret(request.userId, fromDate, toDate);
     },
   );
 

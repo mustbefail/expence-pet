@@ -43,6 +43,23 @@ export const analyticsSummary = z.object({
   daysActive: z.number(),
 });
 
+export const regretCellSchema = z.object({
+  regretPct: z.number(),
+  regretTotal: z.coerce.string(),
+  answeredTotal: z.coerce.string(),
+});
+
+export const analyticsRegretRow = z.object({
+  categoryId: z.number(),
+  title: z.string(),
+  cells: z.record(z.string(), regretCellSchema),
+});
+
+export const analyticsRegretResponse = z.object({
+  months: z.array(z.string()),
+  rows: z.array(analyticsRegretRow),
+});
+
 export type AnalyticsCategory = z.infer<typeof analyticsCategory>;
 export type AnalyticsCategoriesResponse = z.infer<typeof analyticsCategoriesResponse>;
 export type AnalyticsActivity = z.infer<typeof analyticsActivity>;
@@ -50,3 +67,4 @@ export type AnalyticsActivityResponse = z.infer<typeof analyticsActivityResponse
 export type AnalyticsTrend = z.infer<typeof analyticsTrend>;
 export type AnalyticsTrendsResponse = z.infer<typeof analyticsTrendsResponse>;
 export type AnalyticsSummary = z.infer<typeof analyticsSummary>;
+export type AnalyticsRegret = z.infer<typeof analyticsRegretResponse>;

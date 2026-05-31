@@ -31,6 +31,39 @@ export class AnalyticsRepository {
     });
   }
 
+  async regretByRange(userId: string, from: Date, to: Date) {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        categoryId: number;
+        month: string;
+        answeredTotal: Prisma.Decimal;
+        regretTotal: Prisma.Decimal | null;
+      }>
+    >(
+      Prisma.sql`
+        SELECT
+          e.category_id            AS "categoryId",
+          to_char(e.date, 'YYYY-MM') AS month,
+          SUM(e.amount)            AS "answeredTotal",
+          SUM(e.amount) FILTER (WHERE r.sentiment = 'REGRET') AS "regretTotal"
+        FROM expense_reflections r
+        JOIN expenses e ON e.id = r.expense_id
+        WHERE e.user_id = ${userId} AND e.date >= ${from} AND e.date < ${to} AND r.answered_at IS NOT NULL
+        GROUP BY e.category_id, to_char(e.date, 'YYYY-MM')
+      `,
+    );
+
+    const ids = [...new Set(rows.map((row) => row.categoryId))];
+    const categories = await this.prisma.category.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true },
+    });
+
+    const titles = new Map(categories.map((category) => [category.id, category.title]));
+
+    return { rows, titles };
+  }
+
   async trendsByRange(userId: string, from: Date, to: Date) {
     const rows = await this.prisma.$queryRaw<Array<{ month: string; spent: string }>>(
       Prisma.sql`

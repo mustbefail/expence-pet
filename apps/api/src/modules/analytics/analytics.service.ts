@@ -1,6 +1,7 @@
 import type {
   AnalyticsActivity,
   AnalyticsCategory,
+  AnalyticsRegret,
   AnalyticsSummary,
   AnalyticsTrend,
 } from '@expense-pet/shared';
@@ -100,6 +101,50 @@ export class AnalyticsService {
         budget: budget !== undefined ? toAmount(budget) : null,
       };
     });
+  }
+
+  async regret(userId: string, from: Date, to: Date): Promise<AnalyticsRegret> {
+    const { rows, titles } = await this.repository.regretByRange(userId, from, to);
+
+    const months = monthListUTC(from, to);
+
+    const byCategory = new Map<number, typeof rows>();
+    for (const row of rows) {
+      const existing = byCategory.get(row.categoryId) ?? [];
+      existing.push(row);
+      byCategory.set(row.categoryId, existing);
+    }
+
+    const sortedIds = [...byCategory.keys()].sort((a, b) => a - b);
+
+    const resultRows = sortedIds.map((categoryId) => {
+      const categoryRows = byCategory.get(categoryId) ?? [];
+      const cells: Record<
+        string,
+        { regretPct: number; regretTotal: string; answeredTotal: string }
+      > = {};
+
+      for (const row of categoryRows) {
+        const answeredTotalDec = new Prisma.Decimal(row.answeredTotal ?? 0);
+        const regretTotalDec = new Prisma.Decimal(row.regretTotal ?? 0);
+        const regretPct = answeredTotalDec.isZero()
+          ? 0
+          : Math.round(regretTotalDec.div(answeredTotalDec).times(100).toNumber());
+        cells[row.month] = {
+          regretPct,
+          regretTotal: regretTotalDec.toFixed(2),
+          answeredTotal: answeredTotalDec.toFixed(2),
+        };
+      }
+
+      return {
+        categoryId,
+        title: titles.get(categoryId) ?? MISSING_TITLE,
+        cells,
+      };
+    });
+
+    return { months, rows: resultRows };
   }
 
   async summary(userId: string, month: string): Promise<AnalyticsSummary> {
