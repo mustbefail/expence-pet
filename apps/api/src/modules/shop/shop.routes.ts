@@ -1,0 +1,33 @@
+import { inventoryResponse, shopCatalogResponse, shopItemSchema } from '@expense-pet/shared';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { paramsSchema } from '@/shared/schema';
+import { ShopRepository } from './shop.repository';
+import { ShopService } from './shop.service';
+
+export const shopRoutes: FastifyPluginAsyncZod = async (app) => {
+  const repository = new ShopRepository(app.prisma);
+  const service = new ShopService(repository);
+
+  app.get('/items', { schema: { response: { 200: shopCatalogResponse } } }, async (request) => {
+    const result = await service.catalog();
+    app.log.info(`Retrieved ${result.items.length} shop items for user ${request.userId}`);
+    return result;
+  });
+
+  app.get(
+    '/items/:id',
+    { schema: { params: paramsSchema, response: { 200: z.object({ item: shopItemSchema }) } } },
+    async (request) => {
+      const item = await service.item(request.params.id);
+      app.log.info(`Retrieved shop item ${request.params.id} for user ${request.userId}`);
+      return { item };
+    },
+  );
+
+  app.get('/inventory', { schema: { response: { 200: inventoryResponse } } }, async (request) => {
+    const result = await service.inventory(request.userId);
+    app.log.info(`Retrieved ${result.items.length} inventory items for user ${request.userId}`);
+    return result;
+  });
+};
