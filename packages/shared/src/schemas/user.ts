@@ -26,6 +26,7 @@ export const userSafeSchema = z.object({
   currency: z.string().max(10),
   dob: z.date().nullable(),
   gender: z.enum(genderOptions).nullable(),
+  points: z.number().int().nonnegative(),
 });
 
 export const agentSchema = z.object({

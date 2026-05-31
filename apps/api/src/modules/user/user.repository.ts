@@ -9,6 +9,7 @@ export const userSafeSelect = {
   currency: true,
   dob: true,
   gender: true,
+  points: true,
 };
 
 export class UserRepository {
