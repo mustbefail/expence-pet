@@ -9,12 +9,6 @@ export const INVENTORY_TYPE_FILTER_OPTIONS: { key: InventoryTypeFilter; label: s
   { key: 'SOUND', label: 'Звуки' },
 ];
 
-export const MOCK_LATENCY_MS = 250;
-
-export function mockLatency(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, MOCK_LATENCY_MS));
-}
-
 export function filterByType(
   items: InventoryItem[],
   type: InventoryTypeFilter,

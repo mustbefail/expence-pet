@@ -1,12 +1,5 @@
 import type { Rarity, ShopItem, ShopItemType } from './shop.schema';
 
-export const DEMO_POINTS = 1250;
-export const MOCK_LATENCY_MS = 250;
-
-export function mockLatency(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, MOCK_LATENCY_MS));
-}
-
 export const RARITY_LABELS: Record<Rarity, string> = {
   COMMON: 'Звичайний',
   RARE: 'Рідкісний',

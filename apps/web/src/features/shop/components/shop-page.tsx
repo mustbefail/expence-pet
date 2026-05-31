@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import { EmptyState, PageHeader, Spinner } from '@/shared/ui';
 import { useShopItems, useShopPoints } from '../api';
-import {
-  DEMO_POINTS,
-  filterShopItems,
-  type RarityFilter,
-  type ShopTypeFilter,
-} from '../shop.constants';
+import { filterShopItems, type RarityFilter, type ShopTypeFilter } from '../shop.constants';
 import { ShopFilterBar } from './shop-filter-bar';
 import { ShopItemCard } from './shop-item-card';
 
@@ -74,7 +69,7 @@ export function ShopPage() {
               key={item.id}
               item={item}
               owned={false}
-              affordable={item.pricePoints <= DEMO_POINTS}
+              affordable={item.pricePoints <= balance}
             />
           ))}
         </div>

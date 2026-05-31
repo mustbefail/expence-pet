@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { DEMO_POINTS, mockLatency } from './shop.constants';
-import { SHOP_FIXTURES } from './shop.fixtures';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useUser } from '@/features/user/api';
+import { http } from '@/shared/api/http-client';
 import type { ShopCatalogResponse, ShopItem } from './shop.schema';
 
 export const shopKeys = {
@@ -9,34 +9,49 @@ export const shopKeys = {
   item: (id: string) => ['shop', 'catalog', id] as const,
 };
 
+type RawShopItem = Omit<ShopItem, 'previewOutfit'> & { previewOutfit: string | null };
+
+function mapItem(raw: RawShopItem): ShopItem {
+  return {
+    ...raw,
+    previewOutfit: raw.previewOutfit
+      ? (raw.previewOutfit.toLowerCase() as ShopItem['previewOutfit'])
+      : null,
+  };
+}
+
 export function useShopItems() {
   return useQuery({
     queryKey: shopKeys.catalog(),
-    queryFn: async (): Promise<ShopCatalogResponse> => {
-      // Stage 5: replace with http.get<ShopCatalogResponse>('/shop/items')
-      await mockLatency();
-      return { items: SHOP_FIXTURES };
-    },
+    queryFn: () =>
+      http
+        .get<{ items: RawShopItem[] }>('/shop/items')
+        .then((r) => ({ items: r.items.map(mapItem) }) as ShopCatalogResponse),
   });
 }
 
 export function useShopItem(id: string) {
   return useQuery({
     queryKey: shopKeys.item(id),
-    queryFn: async (): Promise<ShopItem | null> => {
-      await mockLatency();
-      return SHOP_FIXTURES.find((item) => item.id === id) ?? null;
-    },
+    queryFn: () =>
+      http.get<{ item: RawShopItem }>(`/shop/items/${id}`).then((r) => mapItem(r.item)),
   });
 }
 
 export function useShopPoints(): number {
-  return DEMO_POINTS;
+  const { data } = useUser();
+  return data?.points ?? 0;
 }
 
 export function useBuyItem() {
-  return {
-    mutate: (_id: string) => undefined,
-    isPending: false,
-  };
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      http.post<{ item: unknown; newBalance: number }>('/shop/buy', { itemId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: shopKeys.catalog() });
+      queryClient.invalidateQueries({ queryKey: ['inventory', 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'me'] });
+    },
+  });
 }

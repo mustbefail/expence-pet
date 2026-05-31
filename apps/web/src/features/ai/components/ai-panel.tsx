@@ -3,6 +3,8 @@
 import type { AiComment, AiObservation } from '@expense-pet/shared';
 import type { PetGender, PetOutfit, PetState } from '@/features/agent';
 import { PetCat } from '@/features/agent';
+import { BACKGROUND_STYLES, GENDER_TO_PET, OUTFIT_TO_PET } from '@/features/agent/agent.constants';
+import { useAgent } from '@/features/agent/api';
 import { useUiStore } from '@/shared/store/ui-store';
 import { AICollapseButton } from './ai-collapse-button';
 import { AICommentFeed } from './ai-comment-feed';
@@ -44,6 +46,11 @@ export function AIPanel({
   onStreamDone,
 }: AIPanelProps) {
   const aiPanelVisible = useUiStore((s) => s.aiPanelVisible);
+  const { data: agentData } = useAgent();
+  const agentBackground = agentData?.agentBackground ?? null;
+  const backgroundStyle = agentBackground ? BACKGROUND_STYLES[agentBackground] : null;
+  const outfit = agentData ? OUTFIT_TO_PET[agentData.agentOutfit] : petOutfit;
+  const gender = agentData ? GENDER_TO_PET[agentData.agentGender] : petGender;
 
   if (!aiPanelVisible) return null;
 
@@ -61,12 +68,19 @@ export function AIPanel({
         {/* Pet hero */}
         <div className="flex w-full flex-col items-center gap-2">
           <div className="relative">
+            {backgroundStyle && (
+              <div
+                className="absolute inset-0 rounded-2xl opacity-60"
+                style={{ background: backgroundStyle }}
+                aria-hidden="true"
+              />
+            )}
             <div
               className="absolute inset-0 rounded-full opacity-30 blur-2xl"
               style={{ background: 'var(--color-accent)', transform: 'scale(0.8)' }}
               aria-hidden="true"
             />
-            <PetCat state={petState} outfit={petOutfit} gender={petGender} size="md" />
+            <PetCat state={petState} outfit={outfit} gender={gender} size="md" />
           </div>
 
           <div className="flex flex-col items-center gap-1">

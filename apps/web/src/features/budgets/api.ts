@@ -48,3 +48,11 @@ export function useDeleteBudget() {
     onSuccess: () => qc.invalidateQueries({ queryKey: budgetKeys.all }),
   });
 }
+
+export function useSettleBudgets() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => http.post<{ settled: number; newBalance: number }>('/budgets/settle'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['user', 'me'] }),
+  });
+}
