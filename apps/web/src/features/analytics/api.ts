@@ -39,14 +39,17 @@ export function useAnalyticsCategories(month: string, enabled = true) {
 export function useAnalyticsTrends(from?: string, to?: string, enabled = true) {
   return useQuery({
     queryKey: analyticsKeys.trends(from, to),
-    queryFn: () => {
+    queryFn: async () => {
       const q = new URLSearchParams();
-      if (from) q.set('from', from);
-      if (to) q.set('to', to);
+      if (from) {
+        q.set('from', from);
+      }
+      if (to) {
+        q.set('to', to);
+      }
       const s = q.toString();
-      return http
-        .get<AnalyticsTrendsResponse>(`/analytics/trends${s ? `?${s}` : ''}`)
-        .then((r) => r.trends);
+      const r = await http.get<AnalyticsTrendsResponse>(`/analytics/trends${s ? `?${s}` : ''}`);
+      return r.trends;
     },
     enabled,
   });

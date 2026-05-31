@@ -1,6 +1,8 @@
 # Backend Plan — Points & Multiplier Engine (Budgets)
 
-> **Статус:** план (pending). **Черговість:** виконати ПІСЛЯ завершення фронтенд-фаз web-редизайну (рішення власника, 2026-05-30).
+> **⚠️ SUPERSEDED (2026-05-31)** by **`docs/stage-5-shop-economy-plan.md`** (Stage 5 v4, Scope B): the engine is folded in there, rewritten to **pure ORM** (no raw SQL) with settlement decided (idempotent `MonthlySettlement` via `createMany({skipDuplicates})`). **Do NOT implement from this file** — §4 below proposes `$queryRaw` / `SELECT COUNT(DISTINCT …)` and leaves settlement undecided, both of which contradict the current plan and the owner no-raw-SQL rule. Kept only as historical context for the formulas (whitepaper §4.3–4.5).
+>
+> **Статус:** ~~план (pending)~~ → SUPERSEDED.
 > **Принцип:** розрахунок очок і множників — доменна бізнес-логіка, рахується ВИКЛЮЧНО на бекенді (єдине джерело правди). Фронтенд лише відображає пораховані бекендом значення; жодного дублювання формул на клієнті.
 > **Джерело правди формул:** `docs/whitepaper.md` §4.3–4.5.
 

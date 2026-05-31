@@ -1,5 +1,6 @@
-import { Prisma, type PrismaClient } from '@/prisma/client';
+import type { PrismaClient } from '@/prisma/client';
 import { monthRangeUTC } from '@/shared/utils';
+import { reduceRegret, reduceTrends } from './analytics.reduce';
 
 export class AnalyticsRepository {
   constructor(private prisma: PrismaClient) {}
@@ -32,26 +33,17 @@ export class AnalyticsRepository {
   }
 
   async regretByRange(userId: string, from: Date, to: Date) {
-    const rows = await this.prisma.$queryRaw<
-      Array<{
-        categoryId: number;
-        month: string;
-        answeredTotal: Prisma.Decimal;
-        regretTotal: Prisma.Decimal | null;
-      }>
-    >(
-      Prisma.sql`
-        SELECT
-          e.category_id            AS "categoryId",
-          to_char(e.date, 'YYYY-MM') AS month,
-          SUM(e.amount)            AS "answeredTotal",
-          SUM(e.amount) FILTER (WHERE r.sentiment = 'REGRET') AS "regretTotal"
-        FROM expense_reflections r
-        JOIN expenses e ON e.id = r.expense_id
-        WHERE e.user_id = ${userId} AND e.date >= ${from} AND e.date < ${to} AND r.answered_at IS NOT NULL
-        GROUP BY e.category_id, to_char(e.date, 'YYYY-MM')
-      `,
-    );
+    const fetched = await this.prisma.expense.findMany({
+      where: { userId, date: { gte: from, lt: to }, reflection: { answeredAt: { not: null } } },
+      select: {
+        categoryId: true,
+        date: true,
+        amount: true,
+        reflection: { select: { answeredAt: true, sentiment: true } },
+      },
+    });
+
+    const rows = reduceRegret(fetched);
 
     const ids = [...new Set(rows.map((row) => row.categoryId))];
     const categories = await this.prisma.category.findMany({
@@ -65,21 +57,17 @@ export class AnalyticsRepository {
   }
 
   async trendsByRange(userId: string, from: Date, to: Date) {
-    const rows = await this.prisma.$queryRaw<Array<{ month: string; spent: string }>>(
-      Prisma.sql`
-        SELECT to_char(date, 'YYYY-MM') AS month, SUM(amount) AS spent
-        FROM expenses
-        WHERE user_id = ${userId} AND date >= ${from} AND date < ${to}
-        GROUP BY 1
-      `,
-    );
+    const fetched = await this.prisma.expense.findMany({
+      where: { userId, date: { gte: from, lt: to } },
+      select: { date: true, amount: true },
+    });
 
     const budgets = await this.prisma.budget.findMany({
       where: { userId },
       select: { month: true, amount: true },
     });
 
-    return { rows, budgets };
+    return { rows: reduceTrends(fetched), budgets };
   }
 
   async summaryByMonth(userId: string, month: string) {

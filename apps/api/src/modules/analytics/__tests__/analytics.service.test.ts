@@ -179,7 +179,12 @@ describe('AnalyticsService', () => {
     it('treats null regretTotal as 0 and returns regretPct 0', async () => {
       mockRegretByRange.mockResolvedValue({
         rows: [
-          { categoryId: 5, month: '2026-04', answeredTotal: decimal('200.00'), regretTotal: null },
+          {
+            categoryId: 5,
+            month: '2026-04',
+            answeredTotal: decimal('200.00'),
+            regretTotal: decimal('0.00'),
+          },
         ],
         titles: new Map([[5, 'Food']]),
       });

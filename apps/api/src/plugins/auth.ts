@@ -1,8 +1,8 @@
 import jwt from '@fastify/jwt';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { env } from '../config/env';
-import { UnauthorizedError } from '../shared/errors';
+import { env } from '@/config/env';
+import { UnauthorizedError } from '@/shared/errors';
 
 declare module 'fastify' {
   interface FastifyInstance {
