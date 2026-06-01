@@ -40,11 +40,13 @@ export function FormField({
   ].filter(Boolean);
   const describedBy = describedByParts.length > 0 ? describedByParts.join(' ') : undefined;
 
+  let cloned = false;
   const wiredChildren = Children.map(children, (child) => {
-    if (!isValidElement(child) || child !== firstElement) return child;
+    if (cloned || !isValidElement(child)) return child;
+    cloned = true;
     const el = child as ReactElement<Record<string, unknown>>;
     return cloneElement(el, {
-      id: childId ?? controlId,
+      id: (el.props.id as string | undefined) ?? controlId,
       'aria-describedby': describedBy,
       'aria-required': required || (el.props['aria-required'] as boolean | undefined),
     });
