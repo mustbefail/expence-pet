@@ -15,7 +15,7 @@ const variantMap: Record<Variant, string> = {
     'bg-[var(--color-accent)] text-white shadow-[0_1px_2px_rgba(14,14,17,.08),0_4px_12px_-3px_rgba(107,91,255,.4)] hover:bg-[var(--color-accent-hover)]',
   secondary:
     'bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-strong)] hover:bg-[var(--color-surface-sunken)]',
-  danger: 'bg-[var(--color-danger)] text-white hover:opacity-90',
+  danger: 'bg-[var(--color-danger-btn)] text-white hover:opacity-90',
   ghost:
     'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-text-primary)]',
   icon: 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-text-primary)]',

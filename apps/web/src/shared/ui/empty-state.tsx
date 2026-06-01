@@ -24,7 +24,7 @@ export function EmptyState({
       {illustration ??
         (Icon && (
           <div className="flex size-14 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--color-surface-sunken)]">
-            <Icon className="size-7 text-[var(--color-text-muted)]" />
+            <Icon className="size-7 text-[var(--color-icon-muted)]" />
           </div>
         ))}
       <div className="max-w-xs">

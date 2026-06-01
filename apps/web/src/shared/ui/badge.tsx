@@ -8,10 +8,10 @@ export type Props = { variant?: BadgeVariant; className?: string; children: Reac
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: 'bg-surface-sunken text-text-secondary',
   accent: 'bg-accent-soft text-accent-fg',
-  success: 'bg-success-soft text-success',
-  warning: 'bg-warning-soft text-warning',
-  danger: 'bg-danger-soft text-danger',
-  streak: 'bg-streak-soft text-streak',
+  success: 'bg-success-soft text-[var(--color-success-badge-fg)]',
+  warning: 'bg-warning-soft text-[var(--color-warning-badge-fg)]',
+  danger: 'bg-danger-soft text-[var(--color-danger-badge-fg)]',
+  streak: 'bg-streak-soft text-[var(--color-streak-badge-fg)]',
 };
 
 export const Badge = ({ variant = 'neutral', className, children }: Props) => (

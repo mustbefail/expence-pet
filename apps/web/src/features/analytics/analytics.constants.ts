@@ -34,7 +34,7 @@ export const DONUT_COLORS = [
   'var(--color-streak)',
   'var(--color-rarity-rare)',
   'var(--color-rarity-epic)',
-  'var(--color-text-muted)',
+  'var(--color-icon-muted)',
 ];
 
 export const REGRET_BUCKETS: { maxPct: number; intensity: number; darkText: boolean }[] = [

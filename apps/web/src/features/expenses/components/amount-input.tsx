@@ -23,7 +23,7 @@ export const AmountInput = forwardRef<HTMLInputElement, Props>(
         )}
         {...props}
       />
-      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-text-muted">
+      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[var(--color-icon-muted)]">
         ₴
       </span>
     </div>

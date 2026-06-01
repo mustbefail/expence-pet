@@ -34,8 +34,8 @@ export function LineChart({ data, ariaLabel }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <RechartsLineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--color-border)" vertical={false} />
-          <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--color-text-muted)" />
-          <YAxis tick={{ fontSize: 12 }} stroke="var(--color-text-muted)" width={48} />
+          <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="var(--color-icon-muted)" />
+          <YAxis tick={{ fontSize: 12 }} stroke="var(--color-icon-muted)" width={48} />
           <Tooltip
             contentStyle={{
               background: 'var(--color-surface-elevated)',
@@ -57,7 +57,7 @@ export function LineChart({ data, ariaLabel }: Props) {
             type="monotone"
             dataKey="budget"
             name="Бюджет"
-            stroke="var(--color-text-muted)"
+            stroke="var(--color-icon-muted)"
             strokeWidth={2}
             strokeDasharray="4 4"
             dot={false}
