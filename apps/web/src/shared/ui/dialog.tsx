@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Button } from './button';
 
@@ -32,6 +32,9 @@ export function Dialog({
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const descId = `${uid}-desc`;
 
   useEffect(() => {
     const el = ref.current;
@@ -46,16 +49,30 @@ export function Dialog({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+
+    const onBackdropClick = (e: MouseEvent) => {
+      if (e.target !== el) return;
+      const rect = el.getBoundingClientRect();
+      const inside =
+        rect.top <= e.clientY &&
+        e.clientY <= rect.top + rect.height &&
+        rect.left <= e.clientX &&
+        e.clientX <= rect.left + rect.width;
+      if (!inside) el.close();
     };
-    el.addEventListener('keydown', onKeyDown);
-    return () => el.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
+
+    el.addEventListener('click', onBackdropClick);
+    return () => el.removeEventListener('click', onBackdropClick);
+  }, []);
 
   return (
     <dialog
       ref={ref}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
       className={cn(
         'w-full max-w-[520px] rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-3)]',
         'backdrop:bg-[rgba(14,14,17,.55)] backdrop:backdrop-blur-[6px]',
@@ -64,9 +81,13 @@ export function Dialog({
       )}
       onClose={onCancel}
     >
-      <h2 className="font-semibold text-[var(--color-text-primary)] text-lg">{title}</h2>
+      <h2 id={titleId} className="font-semibold text-[var(--color-text-primary)] text-lg">
+        {title}
+      </h2>
       {description && (
-        <p className="mt-2 text-[var(--color-text-secondary)] text-sm">{description}</p>
+        <p id={descId} className="mt-2 text-[var(--color-text-secondary)] text-sm">
+          {description}
+        </p>
       )}
       {children ?? (
         <div className="mt-6 flex justify-end gap-3">

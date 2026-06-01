@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 @theme {
   /* Color — Light */
   --color-bg: #fafaf7;
