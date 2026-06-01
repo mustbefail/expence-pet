@@ -29,6 +29,7 @@ export function AICommentFeed({ items, onStreamDone }: AICommentFeedProps) {
         <div
           key={comment.id}
           className="rounded-[var(--radius-md)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-1)]"
+          style={{ contain: 'content' }}
         >
           <div className="mb-1.5 text-[11px] text-[var(--color-text-muted)]">
             {new Date(comment.createdAt).toLocaleDateString('uk-UA', {
