@@ -187,3 +187,20 @@ a {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* !important is required here to override inline style={{animation/transition}} — the only mechanism
+   that reaches them from a stylesheet. Intentional: do not remove. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must override inline styles on animations */
+    animation-duration: 0.001ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must override inline styles on animations */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must override inline styles on transitions */
+    transition-duration: 0.001ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must override inline scroll-behavior */
+    scroll-behavior: auto !important;
+  }
+}
