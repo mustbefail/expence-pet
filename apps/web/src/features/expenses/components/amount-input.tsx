@@ -17,7 +17,7 @@ export const AmountInput = forwardRef<HTMLInputElement, Props>(
         inputMode="decimal"
         placeholder="0"
         className={cn(
-          'w-full rounded-[var(--radius-md)] border bg-surface px-4 py-3 pr-9 font-semibold text-2xl text-text-primary tabular-nums outline-none transition-colors focus:border-accent',
+          'w-full rounded-[var(--radius-md)] border bg-surface px-4 py-3 pr-9 font-semibold text-2xl text-text-primary tabular-nums outline-none transition-colors focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
           error ? 'border-danger' : big ? 'border-warning' : 'border-border',
           className,
         )}
