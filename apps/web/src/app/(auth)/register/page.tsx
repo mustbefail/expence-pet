@@ -18,7 +18,7 @@ export default function RegisterPage() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
+  } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema), mode: 'onTouched' });
 
   const onSubmit = async (data: RegisterInput) => {
     try {
@@ -38,20 +38,31 @@ export default function RegisterPage() {
         <FormField label="Email" error={errors.email?.message} required>
           <Input
             type="email"
+            autoComplete="email"
             placeholder="you@example.com"
             error={!!errors.email}
             {...register('email')}
           />
         </FormField>
-        <FormField label="Password" error={errors.password?.message} required>
+        <FormField
+          label="Password"
+          error={errors.password?.message}
+          helper="Min 8 characters"
+          required
+        >
           <Input
             type="password"
-            placeholder="Min 8 characters"
+            autoComplete="new-password"
+            placeholder="••••••••"
             error={!!errors.password}
             {...register('password')}
           />
         </FormField>
-        {errors.root && <p className="text-danger text-sm">{errors.root.message}</p>}
+        {errors.root && (
+          <p role="alert" className="text-danger text-sm">
+            {errors.root.message}
+          </p>
+        )}
         <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
           Create account
         </Button>

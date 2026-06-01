@@ -6,11 +6,13 @@ import { IMPRESSION_LABELS } from '../expenses.constants';
 type Props = {
   value: ExpenseImpression | null | undefined;
   onChange: (value: ExpenseImpression | undefined) => void;
+  labelId?: string;
 };
 
-export function ImpressionChipPicker({ value, onChange }: Props) {
+export function ImpressionChipPicker({ value, onChange, labelId }: Props) {
   return (
-    <div className="flex flex-wrap gap-2">
+    // biome-ignore lint/a11y/useSemanticElements: <fieldset> default border/padding breaks flex-wrap chip layout
+    <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
       {expenseImpressionOptions.map((option) => {
         const active = value === option;
         return (

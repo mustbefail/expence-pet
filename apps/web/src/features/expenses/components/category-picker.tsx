@@ -8,11 +8,14 @@ type Props = {
   value: number | undefined;
   onChange: (id: number) => void;
   error?: boolean;
+  labelId?: string;
 };
 
-export function CategoryPicker({ categories, value, onChange, error }: Props) {
+export function CategoryPicker({ categories, value, onChange, error, labelId }: Props) {
   return (
     <div
+      role="radiogroup"
+      aria-labelledby={labelId}
       className={cn(
         'grid grid-cols-3 gap-2 sm:grid-cols-4',
         error && 'rounded-[var(--radius-md)] p-1 ring-1 ring-danger',
@@ -21,11 +24,13 @@ export function CategoryPicker({ categories, value, onChange, error }: Props) {
       {categories.map((category) => {
         const active = value === category.id;
         return (
+          // biome-ignore lint/a11y/useSemanticElements: tile contains icon+label, native <input type="radio"> cannot host complex icon+label content
           <button
             key={category.id}
             type="button"
+            role="radio"
             onClick={() => onChange(category.id)}
-            aria-pressed={active}
+            aria-checked={active}
             className={cn(
               'flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border p-2.5 transition-colors',
               active ? 'border-accent bg-accent-soft' : 'border-border hover:border-border-strong',

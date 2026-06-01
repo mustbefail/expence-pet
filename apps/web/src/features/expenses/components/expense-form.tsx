@@ -43,6 +43,7 @@ export function ExpenseForm({
   } = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
     defaultValues,
+    mode: 'onTouched',
   });
 
   const amount = Number(watch('amount')) || 0;
@@ -76,7 +77,12 @@ export function ExpenseForm({
           )}
         </FormField>
 
-        <FormField label="Категорія" error={errors.categoryId?.message} required>
+        <FormField
+          label="Категорія"
+          htmlFor="expense-category"
+          error={errors.categoryId?.message}
+          required
+        >
           <Controller
             control={control}
             name="categoryId"
@@ -86,17 +92,22 @@ export function ExpenseForm({
                 value={field.value}
                 onChange={field.onChange}
                 error={!!errors.categoryId}
+                labelId="expense-category-label"
               />
             )}
           />
         </FormField>
 
-        <FormField label="Враження">
+        <FormField label="Враження" htmlFor="expense-impression">
           <Controller
             control={control}
             name="impression"
             render={({ field }) => (
-              <ImpressionChipPicker value={field.value} onChange={field.onChange} />
+              <ImpressionChipPicker
+                value={field.value}
+                onChange={field.onChange}
+                labelId="expense-impression-label"
+              />
             )}
           />
         </FormField>
@@ -113,7 +124,11 @@ export function ExpenseForm({
           />
         </FormField>
 
-        {rootError && <p className="text-danger text-sm">{rootError}</p>}
+        {rootError && (
+          <p role="alert" className="text-danger text-sm">
+            {rootError}
+          </p>
+        )}
 
         <div className="flex gap-3 pt-1">
           <Button variant="secondary" type="button" onClick={onCancel} className="flex-1">

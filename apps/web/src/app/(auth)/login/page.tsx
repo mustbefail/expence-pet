@@ -18,7 +18,7 @@ export default function LoginPage() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), mode: 'onTouched' });
 
   const onSubmit = async (data: LoginInput) => {
     try {
@@ -38,6 +38,7 @@ export default function LoginPage() {
         <FormField label="Email" error={errors.email?.message} required>
           <Input
             type="email"
+            autoComplete="email"
             placeholder="you@example.com"
             error={!!errors.email}
             {...register('email')}
@@ -46,12 +47,17 @@ export default function LoginPage() {
         <FormField label="Password" error={errors.password?.message} required>
           <Input
             type="password"
+            autoComplete="current-password"
             placeholder="••••••••"
             error={!!errors.password}
             {...register('password')}
           />
         </FormField>
-        {errors.root && <p className="text-danger text-sm">{errors.root.message}</p>}
+        {errors.root && (
+          <p role="alert" className="text-danger text-sm">
+            {errors.root.message}
+          </p>
+        )}
         <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
           Sign in
         </Button>

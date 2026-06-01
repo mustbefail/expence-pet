@@ -28,6 +28,7 @@ export function BudgetLimitModal({ open, month, currentAmount, onClose }: Props)
   } = useForm<SetBudgetInput>({
     resolver: zodResolver(setBudgetSchema),
     defaultValues: { month, amount: currentAmount },
+    mode: 'onTouched',
   });
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export function BudgetLimitModal({ open, month, currentAmount, onClose }: Props)
         <FormField label="Ліміт, ₴" error={errors.amount?.message} required>
           <Input
             type="number"
+            inputMode="decimal"
             step="0.01"
             min="0.01"
             placeholder="0"
@@ -71,7 +73,11 @@ export function BudgetLimitModal({ open, month, currentAmount, onClose }: Props)
             {...register('amount', { valueAsNumber: true })}
           />
         </FormField>
-        {errors.root && <p className="text-danger text-sm">{errors.root.message}</p>}
+        {errors.root && (
+          <p role="alert" className="text-danger text-sm">
+            {errors.root.message}
+          </p>
+        )}
         <div className="flex justify-end gap-3">
           <Button variant="ghost" type="button" onClick={onClose}>
             Скасувати
