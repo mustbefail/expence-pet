@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { http } from './http-client';
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? '/api';
@@ -127,6 +127,14 @@ export function useSse(path: string) {
     cancelRaf();
     setIsLoading(false);
   }, [cancelRaf]);
+
+  useEffect(
+    () => () => {
+      cancelRaf();
+      abortRef.current?.abort();
+    },
+    [cancelRaf],
+  );
 
   return { text, isLoading, error, start, stop };
 }

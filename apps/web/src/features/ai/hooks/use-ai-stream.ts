@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { http } from '@/shared/api/http-client';
 import type { AIStreamEvent } from '../ai.types';
 
@@ -183,6 +183,14 @@ export function useAIStream(expenseId: string) {
     pendingRef.current = '';
     dispatch({ type: 'reset' });
   }, [cancelRaf]);
+
+  useEffect(
+    () => () => {
+      cancelRaf();
+      abortRef.current?.abort();
+    },
+    [cancelRaf],
+  );
 
   return { ...state, start, stop, reset };
 }
