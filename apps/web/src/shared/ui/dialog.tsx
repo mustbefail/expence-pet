@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Button } from './button';
 
@@ -11,10 +11,11 @@ interface DialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   confirmVariant?: 'primary' | 'danger';
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onCancel: () => void;
   loading?: boolean;
   className?: string;
+  children?: ReactNode;
 }
 
 export function Dialog({
@@ -28,6 +29,7 @@ export function Dialog({
   onCancel,
   loading,
   className,
+  children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -66,14 +68,16 @@ export function Dialog({
       {description && (
         <p className="mt-2 text-[var(--color-text-secondary)] text-sm">{description}</p>
       )}
-      <div className="mt-6 flex justify-end gap-3">
-        <Button variant="ghost" onClick={onCancel} disabled={loading}>
-          {cancelLabel}
-        </Button>
-        <Button variant={confirmVariant} onClick={onConfirm} loading={loading}>
-          {confirmLabel}
-        </Button>
-      </div>
+      {children ?? (
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" onClick={onCancel} disabled={loading}>
+            {cancelLabel}
+          </Button>
+          <Button variant={confirmVariant} onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </div>
+      )}
     </dialog>
   );
 }
