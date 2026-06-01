@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 interface StreamingTextProps {
   text: string;
@@ -10,8 +10,10 @@ interface StreamingTextProps {
 
 type Word = { key: string; text: string; index: number };
 
-export function StreamingText({ text, speed = 60, onDone }: StreamingTextProps) {
+function StreamingTextInner({ text, speed = 60, onDone }: StreamingTextProps) {
   const [shown, setShown] = useState(0);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   const words = useMemo<Word[]>(
     () =>
@@ -32,11 +34,11 @@ export function StreamingText({ text, speed = 60, onDone }: StreamingTextProps) 
       setShown(i);
       if (i >= words.length) {
         clearInterval(id);
-        onDone?.();
+        onDoneRef.current?.();
       }
     }, speed);
     return () => clearInterval(id);
-  }, [text, speed, words.length, onDone]);
+  }, [text, speed, words.length]);
 
   return (
     <span>
@@ -57,6 +59,11 @@ export function StreamingText({ text, speed = 60, onDone }: StreamingTextProps) 
     </span>
   );
 }
+
+export const StreamingText = memo(
+  StreamingTextInner,
+  (prev, next) => prev.text === next.text && prev.speed === next.speed,
+);
 
 function TypingDots() {
   return (

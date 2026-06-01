@@ -98,9 +98,34 @@ async function readStream(
 export function useAIStream(expenseId: string) {
   const [state, dispatch] = useReducer(reducer, initial);
   const abortRef = useRef<AbortController | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const pendingRef = useRef('');
+
+  const cancelRaf = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  const flushPending = useCallback(() => {
+    const delta = pendingRef.current;
+    pendingRef.current = '';
+    rafRef.current = null;
+    if (delta) dispatch({ type: 'token', text: delta });
+  }, []);
+
+  const scheduleFlush = useCallback(() => {
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(flushPending);
+    }
+  }, [flushPending]);
 
   const start = useCallback(async () => {
     if (abortRef.current) abortRef.current.abort();
+    cancelRaf();
+    pendingRef.current = '';
+
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -120,29 +145,44 @@ export function useAIStream(expenseId: string) {
       if (!res.ok || !res.body) throw new Error('Stream request failed');
 
       await readStream(res.body.getReader(), (event, isErrorContext) => {
-        if (isErrorContext && event.type === 'token') {
-          dispatch({ type: 'error', message: event.text });
-        } else {
-          dispatch(event);
+        if (event.type === 'token') {
+          if (isErrorContext) {
+            cancelRaf();
+            flushPending();
+            dispatch({ type: 'error', message: event.text });
+            return true;
+          }
+          pendingRef.current += event.text;
+          scheduleFlush();
+          return false;
         }
+        cancelRaf();
+        flushPending();
+        dispatch(event);
         return event.type === 'done';
       });
     } catch (err) {
+      cancelRaf();
+      flushPending();
       if ((err as Error).name !== 'AbortError') {
         dispatch({ type: 'error', message: 'Stream failed' });
       }
     }
-  }, [expenseId]);
+  }, [expenseId, cancelRaf, flushPending, scheduleFlush]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
+    cancelRaf();
+    flushPending();
     dispatch({ type: 'done' });
-  }, []);
+  }, [cancelRaf, flushPending]);
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
+    cancelRaf();
+    pendingRef.current = '';
     dispatch({ type: 'reset' });
-  }, []);
+  }, [cancelRaf]);
 
   return { ...state, start, stop, reset };
 }
