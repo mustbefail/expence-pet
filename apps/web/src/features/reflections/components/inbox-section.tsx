@@ -35,7 +35,10 @@ export function InboxSection() {
   }
 
   return (
-    <div className="space-y-4">
+    <div
+      className="space-y-4"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 600px' }}
+    >
       {checks.map((check) => (
         <PendingCheckCard key={check.id} check={check} />
       ))}
